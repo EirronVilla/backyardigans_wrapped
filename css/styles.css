@@ -1006,10 +1006,18 @@ body.nav-hidden .topbar {
   cursor: pointer;
 }
 
-.moment-photo-wrap.is-video,
+.moment-photo-wrap.is-video:not(.is-landscape-video),
 .moment-photo-wrap.is-portrait-slide {
   aspect-ratio: 4 / 5;
   max-height: 410px;
+}
+
+.moment-photo-wrap.is-landscape-video {
+  aspect-ratio: 16 / 9;
+}
+
+.moment-photo-wrap.is-landscape-video .video-poster-facade img {
+  object-position: center;
 }
 
 .moment-photo-wrap.is-video {
@@ -1605,6 +1613,8 @@ body.nav-hidden .topbar {
 
   .moment-photo-wrap,
   .moment-photo-wrap.is-video,
+  .moment-photo-wrap.is-video:not(.is-landscape-video),
+  .moment-photo-wrap.is-landscape-video,
   .moment-photo-wrap.is-portrait-slide {
     aspect-ratio: 16 / 11;
     max-height: none;

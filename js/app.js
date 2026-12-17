@@ -159,6 +159,13 @@
     "stolen_2", "stolen_3"
   ]);
 
+  const PORTRAIT_MOMENT_SRCS = new Set([
+    "assets/moments/moment_10.jpg"
+  ]);
+  const LANDSCAPE_VIDEO_SRCS = new Set([
+    "assets/moments/gym_cris.mp4"
+  ]);
+
   let lazyImgObserver = null;
   let stickerViewportObserver = null;
 
@@ -620,38 +627,6 @@
   let modalCloseTimer = null;
 
   function openModal(isWideLightbox) {
-    // Delegación global para audio bajo demanda y animación bajo demanda de stickers
-    document.addEventListener("click", (e) => {
-      const audioBtn = e.target.closest("[data-play-audio]");
-      if (audioBtn) {
-        const src = audioBtn.getAttribute("data-play-audio");
-        const slot = audioBtn.closest(".lazy-audio-slot");
-        if (src && slot) {
-          pauseAllActiveMedia();
-          const isOpus = src.toLowerCase().endsWith(".opus");
-          const sourceTag = isOpus
-            ? `<source src="${esc(src)}" type="audio/ogg; codecs=opus" /><source src="${esc(src)}" />`
-            : `<source src="${esc(src)}" type="audio/mpeg" />`;
-          slot.innerHTML = `<audio controls autoplay playsinline>${sourceTag}</audio>`;
-          const auEl = slot.querySelector("audio");
-          if (auEl) {
-            const p = auEl.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          }
-        }
-        return;
-      }
-
-      const stickerWrap = e.target.closest("[data-toggle-sticker]");
-      if (stickerWrap) {
-        const img = stickerWrap.querySelector("img[data-anim-src]");
-        if (!img) return;
-        const playing = stickerWrap.classList.toggle("is-playing");
-        img.removeAttribute("data-lazy-src");
-        img.src = playing ? img.getAttribute("data-anim-src") : img.getAttribute("data-static-src");
-      }
-    });
-
     const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
     if (!backdrop || !body) return;
@@ -667,38 +642,6 @@
   }
 
   function closeModal() {
-    // Delegación global para audio bajo demanda y animación bajo demanda de stickers
-    document.addEventListener("click", (e) => {
-      const audioBtn = e.target.closest("[data-play-audio]");
-      if (audioBtn) {
-        const src = audioBtn.getAttribute("data-play-audio");
-        const slot = audioBtn.closest(".lazy-audio-slot");
-        if (src && slot) {
-          pauseAllActiveMedia();
-          const isOpus = src.toLowerCase().endsWith(".opus");
-          const sourceTag = isOpus
-            ? `<source src="${esc(src)}" type="audio/ogg; codecs=opus" /><source src="${esc(src)}" />`
-            : `<source src="${esc(src)}" type="audio/mpeg" />`;
-          slot.innerHTML = `<audio controls autoplay playsinline>${sourceTag}</audio>`;
-          const auEl = slot.querySelector("audio");
-          if (auEl) {
-            const p = auEl.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          }
-        }
-        return;
-      }
-
-      const stickerWrap = e.target.closest("[data-toggle-sticker]");
-      if (stickerWrap) {
-        const img = stickerWrap.querySelector("img[data-anim-src]");
-        if (!img) return;
-        const playing = stickerWrap.classList.toggle("is-playing");
-        img.removeAttribute("data-lazy-src");
-        img.src = playing ? img.getAttribute("data-anim-src") : img.getAttribute("data-static-src");
-      }
-    });
-
     const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
     if (!backdrop || !body) return;
@@ -1351,8 +1294,12 @@
       if (oldVideo) {
         try { oldVideo.pause(); } catch (_) {}
       }
+      const isLandscapeVid = curItem.isVideo && LANDSCAPE_VIDEO_SRCS.has(curItem.src);
+      const isPortraitImg =
+        !curItem.isVideo && ((items.length > 1 && curIdx > 0) || PORTRAIT_MOMENT_SRCS.has(curItem.src));
       wrap.classList.toggle("is-video", curItem.isVideo);
-      wrap.classList.toggle("is-portrait-slide", !curItem.isVideo && items.length > 1 && curIdx > 0);
+      wrap.classList.toggle("is-landscape-video", isLandscapeVid);
+      wrap.classList.toggle("is-portrait-slide", isPortraitImg);
       if (curItem.isVideo) {
         wrap.removeAttribute("data-moment-toggle");
         if (autoPlayVideo) {
@@ -1410,14 +1357,18 @@
           : `Leer historia y ver las ${items.length - 1} fotos`
         : "Leer historia y reacciones";
 
+      const isLandscapeVid = curItem.isVideo && LANDSCAPE_VIDEO_SRCS.has(curItem.src);
+      const isPortraitImg =
+        !curItem.isVideo && ((hasMulti && curIdx > 0) || PORTRAIT_MOMENT_SRCS.has(curItem.src));
+
       return `
         <article class="moment-card scrub-item ${isExp ? "expanded" : ""}" data-moment-card="${esc(m.id)}">
           ${
             curItem.isVideo
-              ? `<div class="moment-photo-wrap is-video">
+              ? `<div class="moment-photo-wrap is-video ${isLandscapeVid ? "is-landscape-video" : ""}">
                   ${renderVideoFacadeHtml(curItem.src, curItem.label || m.title, isAboveFold)}
                 </div>`
-              : `<div class="moment-photo-wrap ${hasMulti && curIdx > 0 ? "is-portrait-slide" : ""}" data-moment-toggle="${esc(m.id)}">
+              : `<div class="moment-photo-wrap ${isPortraitImg ? "is-portrait-slide" : ""}" data-moment-toggle="${esc(m.id)}">
                   ${renderLazyImg(curItem.src, curItem.label || m.title, isAboveFold)}
                 </div>`
           }
