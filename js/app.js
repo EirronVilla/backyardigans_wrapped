@@ -31,6 +31,7 @@
     activeTab: "awards",
     momentCategory: "Todos",
     expandedMoments: {},
+    momentMediaIdx: {},
     overallPeriod: "overall",
     leaderboardMetric: "messages",
     pptSlideIdx: 1
@@ -441,39 +442,50 @@
     return `${Number(d)} ${names[Number(m)] || m} ${y}`;
   }
 
-  /* ---------- Tira Minimalista de Integrantes ---------- */
-  function renderStoriesStrip() {
+  /* ---------- Marca Minimalista ---------- */
+  function renderBrandMark() {
     const brandMark = document.getElementById("brand-mark");
     if (brandMark) brandMark.innerHTML = renderGeoIcon("brand");
+  }
 
-    const container = document.getElementById("stories-list");
-    const members = STATE.db.member_ownership || [];
-    container.innerHTML = members
-      .map((m) => {
-        const shortName = m.name.replace(" ❤️", "").split(" ")[0];
-        return `
-          <button class="story-item" type="button" data-member="${esc(m.name)}" title="Ver ficha de ${esc(m.name)}">
-            <div class="story-avatar">${esc(initials(m.name))}</div>
-            <span class="story-name">${esc(shortName)}</span>
-          </button>
-        `;
-      })
-      .join("");
+  /* ---------- Modales con Animación de Apertura y Cierre ---------- */
+  let modalCloseTimer = null;
 
-    container.querySelectorAll(".story-item").forEach((btn) => {
-      btn.addEventListener("click", () => openMemberModal(btn.getAttribute("data-member")));
+  function openModal(isWideLightbox) {
+    const backdrop = document.getElementById("member-modal-backdrop");
+    const body = document.getElementById("member-modal-body");
+    if (!backdrop || !body) return;
+    if (modalCloseTimer) {
+      clearTimeout(modalCloseTimer);
+      modalCloseTimer = null;
+    }
+    body.classList.toggle("ppt-lightbox", Boolean(isWideLightbox));
+    body.scrollTop = 0;
+    requestAnimationFrame(() => {
+      backdrop.classList.add("open");
     });
   }
 
-  /* ---------- Modales ---------- */
+  function closeModal() {
+    const backdrop = document.getElementById("member-modal-backdrop");
+    const body = document.getElementById("member-modal-body");
+    if (!backdrop || !body) return;
+    backdrop.classList.remove("open");
+    if (modalCloseTimer) clearTimeout(modalCloseTimer);
+    modalCloseTimer = setTimeout(() => {
+      if (!backdrop.classList.contains("open")) {
+        body.classList.remove("ppt-lightbox");
+      }
+      modalCloseTimer = null;
+    }, 300);
+  }
+
   function openMemberModal(name) {
     const meta = STATE.memberMeta[name] || {};
     const stats = (STATE.db.participants_stats || []).find((r) => r.period === "overall" && r.name === name);
     if (!stats) return;
 
-    const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
-    body.classList.remove("ppt-lightbox");
     const audioMin = (Number(stats.audio_seconds) || 0) / 60;
 
     body.innerHTML = `
@@ -528,14 +540,12 @@
       </div>
     `;
 
-    backdrop.classList.add("open");
-    document.getElementById("close-member-modal").addEventListener("click", () => backdrop.classList.remove("open"));
+    openModal(false);
+    document.getElementById("close-member-modal").addEventListener("click", closeModal);
   }
 
   function openPhotoLightbox(title, badge, src, quote) {
-    const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
-    body.classList.add("ppt-lightbox");
 
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:1fr auto;align-items:center;gap:0.5rem;">
@@ -551,11 +561,8 @@
       </div>
     `;
 
-    backdrop.classList.add("open");
-    document.getElementById("close-photo-modal").addEventListener("click", () => {
-      body.classList.remove("ppt-lightbox");
-      backdrop.classList.remove("open");
-    });
+    openModal(true);
+    document.getElementById("close-photo-modal").addEventListener("click", closeModal);
   }
 
   /* ==========================================================================
@@ -975,6 +982,16 @@
     `;
 
     bindPptControls(root);
+    root.querySelectorAll(".chapter-jump[href^='#']").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const targetId = link.getAttribute("href");
+        const targetEl = targetId ? document.querySelector(targetId) : null;
+        if (targetEl) {
+          e.preventDefault();
+          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
     const goMomentsBtn = document.getElementById("cta-go-moments");
     if (goMomentsBtn) {
       goMomentsBtn.addEventListener("click", () => switchToTab("moments"));
@@ -983,13 +1000,141 @@
   }
 
   /* ==========================================================================
-     PESTAÑA 2: MOMENTOS (Máximo 2 tarjetas por fila, calmadas y expandibles)
+     PESTAÑA 2: MOMENTOS (Máximo 2 tarjetas por fila, calmadas, con video y galerías)
      ========================================================================== */
+  function parseMomentGallery(m) {
+    const raw = String(m.gallery || "").trim();
+    if (!raw) {
+      return [
+        {
+          label: m.title,
+          src: m.photo,
+          isVideo: /\.mp4$/i.test(m.photo) || m.media_type === "video"
+        }
+      ];
+    }
+    return raw
+      .split("|")
+      .map((part) => {
+        const idx = part.indexOf("::");
+        const label = idx >= 0 ? part.slice(0, idx).trim() : m.title;
+        const src = idx >= 0 ? part.slice(idx + 2).trim() : part.trim();
+        return {
+          label,
+          src,
+          isVideo: /\.mp4$/i.test(src)
+        };
+      })
+      .filter((it) => it.src);
+  }
+
+  function openMomentLightbox(momentId) {
+    const moments = STATE.db.moments || [];
+    const m = moments.find((x) => x.id === momentId);
+    if (!m) return;
+    const items = parseMomentGallery(m).filter((it) => !it.isVideo);
+    if (items.length === 0) return;
+
+    let idx = Math.max(0, Math.min(items.length - 1, Number(STATE.momentMediaIdx[momentId]) || 0));
+    const normCat = (c) => String(c || "").replace(/[^\p{L}\p{N}\s&]/gu, "").trim();
+    const badge = `${normCat(m.category)} · ${m.nice_date}`;
+
+    const body = document.getElementById("member-modal-body");
+
+    function paintModal() {
+      const cur = items[idx];
+      body.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr auto;align-items:center;gap:0.5rem;">
+          <span class="eyebrow-minimal">${esc(badge)}</span>
+          <button class="modal-close" type="button" id="close-photo-modal">Cerrar</button>
+        </div>
+        <div style="width:100%;max-height:70vh;background:#090b10;border-radius:16px;overflow:hidden;display:grid;place-items:center;">
+          <img src="${esc(cur.src)}" alt="${esc(cur.label)}" style="max-width:100%;max-height:70vh;object-fit:contain;display:block;" />
+        </div>
+        <div style="display:grid;gap:0.55rem;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.75rem;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:1.06rem;font-weight:700;">${esc(m.title)}</h3>
+            ${items.length > 1 ? `<span style="font-size:0.82rem;color:var(--text-secondary);font-weight:600;">${esc(cur.label)}</span>` : ""}
+          </div>
+          ${m.short_quote ? `<p style="margin:0;font-size:0.86rem;color:var(--text-muted);font-style:italic;">${esc(m.short_quote)}</p>` : ""}
+          ${
+            items.length > 1
+              ? `<div class="ppt-controls">
+                  <button class="ppt-nav-btn" type="button" id="mom-lb-prev">Anterior</button>
+                  <span class="ppt-counter">${idx + 1} / ${items.length}</span>
+                  <button class="ppt-nav-btn" type="button" id="mom-lb-next">Siguiente</button>
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+
+      document.getElementById("close-photo-modal").addEventListener("click", closeModal);
+
+      if (items.length > 1) {
+        document.getElementById("mom-lb-prev").addEventListener("click", () => {
+          idx = (idx - 1 + items.length) % items.length;
+          STATE.momentMediaIdx[momentId] = idx;
+          updateMomentCardMediaDom(momentId);
+          paintModal();
+        });
+        document.getElementById("mom-lb-next").addEventListener("click", () => {
+          idx = (idx + 1) % items.length;
+          STATE.momentMediaIdx[momentId] = idx;
+          updateMomentCardMediaDom(momentId);
+          paintModal();
+        });
+      }
+    }
+
+    paintModal();
+    openModal(true);
+  }
+
+  function updateMomentCardMediaDom(momentId) {
+    const card = document.querySelector(`[data-moment-card="${momentId}"]`);
+    if (!card) return;
+    const moments = STATE.db.moments || [];
+    const m = moments.find((x) => x.id === momentId);
+    if (!m) return;
+
+    const items = parseMomentGallery(m);
+    const curIdx = Math.max(0, Math.min(items.length - 1, Number(STATE.momentMediaIdx[momentId]) || 0));
+    const curItem = items[curIdx];
+
+    const wrap = card.querySelector(".moment-photo-wrap");
+    if (wrap) {
+      const oldVideo = wrap.querySelector("video");
+      if (oldVideo) {
+        try { oldVideo.pause(); } catch (_) {}
+      }
+      wrap.classList.toggle("is-video", curItem.isVideo);
+      wrap.classList.toggle("is-portrait-slide", !curItem.isVideo && items.length > 1 && curIdx > 0);
+      if (curItem.isVideo) {
+        wrap.removeAttribute("data-moment-toggle");
+        wrap.innerHTML = `<video class="moment-video-el" src="${esc(curItem.src)}" controls playsinline preload="metadata"></video>`;
+      } else {
+        wrap.setAttribute("data-moment-toggle", m.id);
+        wrap.innerHTML = `<img src="${esc(curItem.src)}" alt="${esc(curItem.label || m.title)}" />`;
+      }
+    }
+
+    const cap = card.querySelector(`[data-mom-caption="${momentId}"]`);
+    if (cap) {
+      cap.innerHTML = `<strong>${curIdx + 1} / ${items.length}</strong> · ${esc(curItem.label)}`;
+    }
+
+    card.querySelectorAll(`[data-mom-select="${momentId}"]`).forEach((chip) => {
+      const cIdx = Number(chip.getAttribute("data-mom-idx")) || 0;
+      chip.classList.toggle("active", cIdx === curIdx);
+    });
+  }
+
   function renderMomentsTab() {
     const moments = STATE.db.moments || [];
-    const categories = ["Todos", ...Array.from(new Set(moments.map((m) => m.category.replace(/[^\p{L}\p{N}\s&]/gu, "").trim())))];
-
     const normCat = (c) => String(c || "").replace(/[^\p{L}\p{N}\s&]/gu, "").trim();
+    const categories = ["Todos", ...Array.from(new Set(moments.map((m) => normCat(m.category))))];
+
     const filtered =
       STATE.momentCategory === "Todos"
         ? moments
@@ -1004,109 +1149,209 @@
       )
       .join("");
 
-    const cardsHtml = filtered
-      .map((m) => {
-        const isExp = Boolean(STATE.expandedMoments[m.id]);
-        const cleanCat = normCat(m.category);
-        return `
-          <article class="moment-card scrub-item ${isExp ? "expanded" : ""}" data-moment-card="${esc(m.id)}">
-            <div class="moment-photo-wrap" data-moment-toggle="${esc(m.id)}">
-              <img src="${esc(m.photo)}" alt="${esc(m.title)}" loading="lazy" />
+    function buildMomentCardHtml(m) {
+      const isExp = Boolean(STATE.expandedMoments[m.id]);
+      const cleanCat = normCat(m.category);
+      const items = parseMomentGallery(m);
+      const curIdx = Math.max(0, Math.min(items.length - 1, Number(STATE.momentMediaIdx[m.id]) || 0));
+      const curItem = items[curIdx];
+      const hasMulti = items.length > 1;
+      const expandLabel = hasMulti
+        ? m.media_type === "video"
+          ? `Leer historia y ver los ${items.length} videos`
+          : `Leer historia y ver las ${items.length - 1} fotos`
+        : "Leer historia y reacciones";
+
+      return `
+        <article class="moment-card scrub-item ${isExp ? "expanded" : ""}" data-moment-card="${esc(m.id)}">
+          ${
+            curItem.isVideo
+              ? `<div class="moment-photo-wrap is-video">
+                  <video class="moment-video-el" src="${esc(curItem.src)}" controls playsinline preload="metadata"></video>
+                </div>`
+              : `<div class="moment-photo-wrap ${hasMulti && curIdx > 0 ? "is-portrait-slide" : ""}" data-moment-toggle="${esc(m.id)}">
+                  <img src="${esc(curItem.src)}" alt="${esc(curItem.label || m.title)}" loading="lazy" />
+                </div>`
+          }
+
+          ${
+            hasMulti
+              ? `<div class="moment-media-bar">
+                  <button class="moment-nav-btn" type="button" data-mom-nav="${esc(m.id)}" data-mom-dir="-1" aria-label="Anterior">‹</button>
+                  <span class="moment-media-caption" data-mom-caption="${esc(m.id)}">
+                    <strong>${curIdx + 1} / ${items.length}</strong> · ${esc(curItem.label)}
+                  </span>
+                  <button class="moment-nav-btn" type="button" data-mom-nav="${esc(m.id)}" data-mom-dir="1" aria-label="Siguiente">›</button>
+                </div>`
+              : ""
+          }
+
+          <div class="moment-body">
+            <div class="moment-meta-line">
+              <span>${esc(cleanCat)} · ${esc(m.protagonists)}</span>
+              <span>${esc(m.nice_date)}</span>
             </div>
 
-            <div class="moment-body">
-              <div class="moment-meta-line">
-                <span>${esc(cleanCat)} · ${esc(m.protagonists)}</span>
-                <span>${esc(m.nice_date)}</span>
-              </div>
+            <h3 class="moment-title">${esc(m.title)}</h3>
+            <blockquote class="moment-quote">${esc(m.short_quote)}</blockquote>
 
-              <h3 class="moment-title">${esc(m.title)}</h3>
-              <blockquote class="moment-quote">${esc(m.short_quote)}</blockquote>
+            <button class="moment-expand-btn" type="button" data-moment-toggle="${esc(m.id)}" data-expand-label="${esc(expandLabel)}" aria-expanded="${isExp}">
+              <span>${isExp ? "Ocultar historia" : esc(expandLabel)}</span>
+              <span>${isExp ? "−" : "+"}</span>
+            </button>
 
-              <button class="moment-expand-btn" type="button" data-moment-toggle="${esc(m.id)}" aria-expanded="${isExp}">
-                <span>${isExp ? "Ocultar historia" : "Leer historia y reacciones"}</span>
-                <span>${isExp ? "−" : "+"}</span>
-              </button>
-
-              <div class="moment-drawer">
-                <div class="moment-drawer-inner">
-                  <div class="moment-drawer-content">
-                    <p style="margin:0;color:var(--text);line-height:1.6;">${esc(m.full_story)}</p>
-                    <div class="clean-quote-row">
-                      <div class="clean-quote-text">${esc(m.chat_reactions)}</div>
-                      <div class="clean-quote-meta">Mensajes reales en el chat</div>
-                    </div>
-                    <button
-                      class="pill-btn"
-                      style="width:fit-content;"
-                      type="button"
-                      data-photo-zoom="${esc(m.photo)}"
-                      data-photo-title="${esc(m.title)}"
-                      data-photo-badge="${esc(cleanCat + " · " + m.nice_date)}"
-                      data-photo-quote="${esc(m.short_quote)}"
-                    >
-                      Ver foto completa
-                    </button>
+            <div class="moment-drawer">
+              <div class="moment-drawer-inner">
+                <div class="moment-drawer-content">
+                  <p style="margin:0;color:var(--text);line-height:1.6;">${esc(m.full_story)}</p>
+                  ${
+                    hasMulti
+                      ? `<div class="moment-gallery-selector">
+                          <span class="moment-selector-label">${
+                            m.media_type === "video" ? "Videos enviados al chat:" : "Galería individual del momento:"
+                          }</span>
+                          <div class="moment-gallery-pills">
+                            ${items
+                              .map(
+                                (it, idx) => `
+                                <button class="pill-btn moment-chip ${idx === curIdx ? "active" : ""}" type="button" data-mom-select="${esc(m.id)}" data-mom-idx="${idx}">
+                                  ${esc(it.label)}
+                                </button>`
+                              )
+                              .join("")}
+                          </div>
+                        </div>`
+                      : ""
+                  }
+                  <div class="clean-quote-row">
+                    <div class="clean-quote-text">${esc(m.chat_reactions)}</div>
+                    <div class="clean-quote-meta">Mensajes reales en el chat</div>
                   </div>
+                  ${
+                    m.media_type !== "video"
+                      ? `<button
+                          class="pill-btn"
+                          style="width:fit-content;"
+                          type="button"
+                          data-moment-lightbox="${esc(m.id)}"
+                        >
+                          ${hasMulti ? "Abrir galería en pantalla completa" : "Ver foto completa"}
+                        </button>`
+                      : ""
+                  }
                 </div>
               </div>
             </div>
-          </article>
-        `;
-      })
-      .join("");
+          </div>
+        </article>
+      `;
+    }
+
+    let sectionsHtml = "";
+    if (STATE.momentCategory === "Todos") {
+      const iconicos = filtered.filter((m) => normCat(m.category) === "Icónicos");
+      const postales = filtered.filter((m) => normCat(m.category) !== "Icónicos");
+      sectionsHtml = `
+        <div class="section-header scrub-item">
+          <span class="eyebrow-minimal">Dinámicas Colectivas</span>
+          <h3 class="section-title">Sagas Icónicas del Grupo</h3>
+          <p class="section-sub">Videos y cadenas fotográficas donde todo el chat entró en el mismo papel al mismo tiempo.</p>
+        </div>
+        <section class="spacious-two-grid">
+          ${iconicos.map(buildMomentCardHtml).join("")}
+        </section>
+
+        <div class="section-header scrub-item">
+          <span class="eyebrow-minimal">Recuerdos & Postales</span>
+          <h3 class="section-title">Hitos, Viajes, Compromisos y Mascotas</h3>
+          <p class="section-sub">Los instantes cotidianos y grandes noticias que compartimos durante el año.</p>
+        </div>
+        <section class="spacious-two-grid">
+          ${postales.map(buildMomentCardHtml).join("")}
+        </section>
+      `;
+    } else {
+      sectionsHtml = `
+        <section class="spacious-two-grid">
+          ${filtered.map(buildMomentCardHtml).join("")}
+        </section>
+      `;
+    }
 
     const root = document.getElementById("tab-content");
     root.innerHTML = `
-      <section class="hero-card scrub-item">
-        <span class="eyebrow-minimal">Álbum del Grupo · Momentos</span>
-        <h2 class="hero-title">Las historias que construyeron nuestra amistad</h2>
-        <p class="hero-desc">
-          Compromisos, graduaciones, viajes, cenas y mascotas compartidas en el chat. Selecciona cualquier tarjeta para desplegar su contexto y lo que escribimos ese día.
-        </p>
-        <div class="subfilter-bar">${pillsHtml}</div>
-      </section>
+      <div id="moments-view-root" style="display:contents;">
+        <section class="hero-card scrub-item">
+          <span class="eyebrow-minimal">Álbum del Grupo · Momentos</span>
+          <h2 class="hero-title">Las historias que construyeron nuestra amistad</h2>
+          <p class="hero-desc">
+            Desde batallas de aura en cámara lenta, solidaridad saca-mocos y fiestas obligatorias de pelucas hasta compromisos, graduaciones, viajes y mascotas.
+          </p>
+          <div class="subfilter-bar">${pillsHtml}</div>
+        </section>
 
-      <section class="spacious-two-grid">
-        ${cardsHtml}
-      </section>
+        ${sectionsHtml}
+      </div>
     `;
 
-    root.querySelectorAll("[data-mom-cat]").forEach((btn) => {
+    const viewRoot = document.getElementById("moments-view-root");
+
+    viewRoot.querySelectorAll("[data-mom-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
         STATE.momentCategory = btn.getAttribute("data-mom-cat");
         renderMomentsTab();
       });
     });
 
-    root.querySelectorAll("[data-moment-toggle]").forEach((el) => {
-      el.addEventListener("click", () => {
-        const id = el.getAttribute("data-moment-toggle");
+    viewRoot.addEventListener("click", (e) => {
+      const navBtn = e.target.closest("[data-mom-nav]");
+      if (navBtn) {
+        e.stopPropagation();
+        const id = navBtn.getAttribute("data-mom-nav");
+        const dir = Number(navBtn.getAttribute("data-mom-dir")) || 1;
+        const m = moments.find((x) => x.id === id);
+        if (!m) return;
+        const items = parseMomentGallery(m);
+        const cur = Number(STATE.momentMediaIdx[id]) || 0;
+        STATE.momentMediaIdx[id] = (cur + dir + items.length) % items.length;
+        updateMomentCardMediaDom(id);
+        return;
+      }
+
+      const selBtn = e.target.closest("[data-mom-select]");
+      if (selBtn) {
+        e.stopPropagation();
+        const id = selBtn.getAttribute("data-mom-select");
+        const idx = Number(selBtn.getAttribute("data-mom-idx")) || 0;
+        STATE.momentMediaIdx[id] = idx;
+        updateMomentCardMediaDom(id);
+        return;
+      }
+
+      const lbBtn = e.target.closest("[data-moment-lightbox]");
+      if (lbBtn) {
+        e.stopPropagation();
+        openMomentLightbox(lbBtn.getAttribute("data-moment-lightbox"));
+        return;
+      }
+
+      const toggleEl = e.target.closest("[data-moment-toggle]");
+      if (toggleEl) {
+        const id = toggleEl.getAttribute("data-moment-toggle");
         STATE.expandedMoments[id] = !STATE.expandedMoments[id];
-        const card = root.querySelector(`[data-moment-card="${id}"]`);
+        const card = viewRoot.querySelector(`[data-moment-card="${id}"]`);
         if (card) {
           const nowExp = Boolean(STATE.expandedMoments[id]);
           card.classList.toggle("expanded", nowExp);
           const btn = card.querySelector(".moment-expand-btn");
           if (btn) {
+            const closedLabel = btn.getAttribute("data-expand-label") || "Leer historia y reacciones";
             btn.setAttribute("aria-expanded", String(nowExp));
-            btn.innerHTML = `<span>${nowExp ? "Ocultar historia" : "Leer historia y reacciones"}</span><span>${nowExp ? "−" : "+"}</span>`;
+            btn.innerHTML = `<span>${nowExp ? "Ocultar historia" : esc(closedLabel)}</span><span>${nowExp ? "−" : "+"}</span>`;
           }
           setTimeout(requestScrubTick, 380);
         }
-      });
-    });
-
-    root.querySelectorAll("[data-photo-zoom]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openPhotoLightbox(
-          btn.getAttribute("data-photo-title"),
-          btn.getAttribute("data-photo-badge"),
-          btn.getAttribute("data-photo-zoom"),
-          btn.getAttribute("data-photo-quote")
-        );
-      });
+      }
     });
 
     collectScrubTargets();
@@ -1142,9 +1387,7 @@
   }
 
   function openPptLightbox() {
-    const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
-    body.classList.add("ppt-lightbox");
     const curSlide = PPT_SLIDES[STATE.pptSlideIdx - 1] || PPT_SLIDES[0];
 
     body.innerHTML = `
@@ -1165,12 +1408,9 @@
       </div>
     `;
 
-    backdrop.classList.add("open");
+    openModal(true);
     bindPptControls(body);
-    document.getElementById("close-ppt-modal").addEventListener("click", () => {
-      body.classList.remove("ppt-lightbox");
-      backdrop.classList.remove("open");
-    });
+    document.getElementById("close-ppt-modal").addEventListener("click", closeModal);
   }
 
   /* ==========================================================================
@@ -1282,19 +1522,19 @@
       .join("");
   }
 
-  function buildLeaderboardCard(participants) {
-    const metrics = [
-      { key: "messages", label: "Mensajes", unit: "msgs", dec: 0 },
-      { key: "words", label: "Palabras", unit: "palabras", dec: 0 },
-      { key: "stickers", label: "Stickers", unit: "stickers", dec: 0 },
-      { key: "media_mb", label: "Memoria (MB)", unit: "MB", dec: 1 },
-      { key: "photos", label: "Fotos", unit: "fotos", dec: 0 },
-      { key: "audio_seconds", label: "Audio (seg)", unit: "s", dec: 0 },
-      { key: "laughs_received", label: "Risas", unit: "risas", dec: 0 },
-      { key: "longest_streak_days", label: "Racha", unit: "días", dec: 0 }
-    ];
+  const LEADERBOARD_METRICS = [
+    { key: "messages", label: "Mensajes", unit: "msgs", dec: 0 },
+    { key: "words", label: "Palabras", unit: "palabras", dec: 0 },
+    { key: "stickers", label: "Stickers", unit: "stickers", dec: 0 },
+    { key: "media_mb", label: "Memoria (MB)", unit: "MB", dec: 1 },
+    { key: "photos", label: "Fotos", unit: "fotos", dec: 0 },
+    { key: "audio_seconds", label: "Audio (seg)", unit: "s", dec: 0 },
+    { key: "laughs_received", label: "Risas", unit: "risas", dec: 0 },
+    { key: "longest_streak_days", label: "Racha", unit: "días", dec: 0 }
+  ];
 
-    const curMeta = metrics.find((m) => m.key === STATE.leaderboardMetric) || metrics[0];
+  function buildLeaderboardRowsHtml(participants) {
+    const curMeta = LEADERBOARD_METRICS.find((m) => m.key === STATE.leaderboardMetric) || LEADERBOARD_METRICS[0];
     const sorted = participants
       .filter((p) => Number(p.messages) > 0 || Number(p.active_days) > 0)
       .slice()
@@ -1302,16 +1542,7 @@
 
     const maxVal = Math.max(1, ...sorted.map((p) => Number(p[curMeta.key]) || 0));
 
-    const pills = metrics
-      .map(
-        (m) => `
-        <button class="pill-btn ${m.key === curMeta.key ? "active" : ""}" type="button" data-lb-metric="${m.key}">
-          ${esc(m.label)}
-        </button>`
-      )
-      .join("");
-
-    const rows = sorted
+    return sorted
       .map((p, idx) => {
         const val = Number(p[curMeta.key]) || 0;
         const pctWidth = Math.max(2, Math.round((val / maxVal) * 100));
@@ -1330,13 +1561,24 @@
           </div>`;
       })
       .join("");
+  }
+
+  function buildLeaderboardCard(participants) {
+    const curMeta = LEADERBOARD_METRICS.find((m) => m.key === STATE.leaderboardMetric) || LEADERBOARD_METRICS[0];
+
+    const pills = LEADERBOARD_METRICS.map(
+      (m) => `
+        <button class="pill-btn ${m.key === curMeta.key ? "active" : ""}" type="button" data-lb-metric="${m.key}">
+          ${esc(m.label)}
+        </button>`
+    ).join("");
 
     return `
-      <section class="card scrub-item">
+      <section class="card scrub-item" data-leaderboard-card="true">
         <h3 class="section-title">Participación de mayor a menor</h3>
         <p class="section-sub">Selecciona cualquier métrica o toca un nombre para abrir su ficha individual.</p>
-        <div class="subfilter-bar">${pills}</div>
-        <div class="leaderboard-list">${rows}</div>
+        <div class="metric-filter-grid">${pills}</div>
+        <div class="leaderboard-list" data-leaderboard-list="true">${buildLeaderboardRowsHtml(participants)}</div>
       </section>
     `;
   }
@@ -1381,8 +1623,7 @@
     for (let h = 0; h < 24; h++) gridHtml += `<div class="hm-hour">${h}h</div>`;
 
     const dows = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const baseRgb = isDark ? "243, 244, 246" : "18, 19, 22";
+    const baseRgb = "243, 244, 246";
 
     for (let d = 0; d < 7; d++) {
       gridHtml += `<div class="hm-label">${dows[d]}</div>`;
@@ -1464,7 +1705,6 @@
     const summary = (STATE.db.periods_summary || []).find((p) => p.period === activePeriodKey);
     const participants = (STATE.db.participants_stats || []).filter((p) => p.period === activePeriodKey);
     const months = STATE.db.monthly_stats || [];
-    const ownershipRoster = STATE.db.member_ownership || [];
     if (!summary) return;
 
     const isFull = activePeriodKey === "overall";
@@ -1488,23 +1728,6 @@
           )
           .join("")}
       </div>`;
-
-    const rosterCardsHtml = ownershipRoster
-      .map(
-        (m) => `
-        <article class="card scrub-item" data-open-member="${esc(m.name)}" style="cursor:pointer;">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">
-            <strong style="font-size:1.1rem;">#${esc(m.rank)} · ${esc(m.name)}</strong>
-            <span style="font-size:0.78rem;color:var(--text-muted);">${esc(m.share_pct)}% del grupo</span>
-          </div>
-          <div style="padding:0.75rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
-            <div style="font-weight:700;font-size:0.92rem;">${esc(m.crown_title)}</div>
-            <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.15rem;">${esc(m.crown_stat)}</div>
-          </div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">${esc(m.second_badge)}: ${esc(m.second_stat)}</div>
-        </article>`
-      )
-      .join("");
 
     const heroTitle = isFull
       ? `${fmtInt(summary.total_messages)} mensajes y ${fmtDec(Number(summary.media_mb) / 1024, 2)} GB de historia`
@@ -1559,13 +1782,7 @@
           ? `
         ${buildMonthlyChartHtml(months, "Evolución mensual y líder de cada mes", "Dayna lideró de enero a marzo; Ivan encabezó el chat de abril a diciembre.")}
         ${buildHeatmapCard("overall")}
-        ${buildDuosDomainsEmojisHtml("overall")}
-
-        <div class="section-header scrub-item">
-          <h2 class="section-title">Participación y rol de cada integrante</h2>
-          <p class="section-sub">Toca cualquier tarjeta para consultar todas sus métricas individuales.</p>
-        </div>
-        <section class="spacious-two-grid">${rosterCardsHtml}</section>`
+        ${buildDuosDomainsEmojisHtml("overall")}`
           : ""
       }
     `;
@@ -1577,15 +1794,30 @@
       });
     });
 
-    bindInteractiveWidgets(root, () => renderOverallTab());
+    bindInteractiveWidgets(root, participants);
     collectScrubTargets();
   }
 
-  function bindInteractiveWidgets(root, rerenderFn) {
+  function bindInteractiveWidgets(root, participants) {
     root.querySelectorAll("[data-lb-metric]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        STATE.leaderboardMetric = btn.getAttribute("data-lb-metric");
-        rerenderFn();
+        const nextMetric = btn.getAttribute("data-lb-metric");
+        if (!nextMetric || nextMetric === STATE.leaderboardMetric) return;
+        STATE.leaderboardMetric = nextMetric;
+
+        const lbCard = btn.closest("[data-leaderboard-card]");
+        if (lbCard && participants) {
+          lbCard.querySelectorAll("[data-lb-metric]").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-lb-metric") === nextMetric);
+          });
+          const listEl = lbCard.querySelector("[data-leaderboard-list]");
+          if (listEl) {
+            listEl.innerHTML = buildLeaderboardRowsHtml(participants);
+            listEl.querySelectorAll("[data-open-member]").forEach((el) => {
+              el.addEventListener("click", () => openMemberModal(el.getAttribute("data-open-member")));
+            });
+          }
+        }
       });
     });
 
@@ -1605,46 +1837,154 @@
     }
   }
 
-  /* ---------- Navegación Global, Eventos de Scroll y Tema ---------- */
+  /* ==========================================================================
+     PESTAÑA 4: ESTADÍSTICAS INDIVIDUALES (Grilla minimalista solo con el nombre)
+     ========================================================================== */
+  function renderMembersTab() {
+    const members = STATE.db.member_ownership || [];
+    const tilesHtml = members
+      .map(
+        (m) => `
+        <button class="member-name-tile scrub-item" type="button" data-member="${esc(m.name)}">
+          ${esc(m.name)}
+        </button>`
+      )
+      .join("");
+
+    const root = document.getElementById("tab-content");
+    root.innerHTML = `
+      <section class="hero-card scrub-item">
+        <span class="eyebrow-minimal">Expedientes del Grupo</span>
+        <h2 class="hero-title">Estadísticas Individuales</h2>
+        <p class="hero-desc">
+          Selecciona a cualquier integrante para abrir su ficha completa de mensajes, palabras, stickers, notas de voz, memoria y rachas.
+        </p>
+      </section>
+
+      <section class="members-name-grid" aria-label="Integrantes del grupo">
+        ${tilesHtml}
+      </section>
+    `;
+
+    root.querySelectorAll(".member-name-tile[data-member]").forEach((btn) => {
+      btn.addEventListener("click", () => openMemberModal(btn.getAttribute("data-member")));
+    });
+
+    collectScrubTargets();
+  }
+
+  /* ---------- Navegación Global, Transición de Tabs y Menú Auto-Ocultable ---------- */
+  let tabSwitchTimer = null;
+  let resetNavScrollAnchor = null;
+
+  function scrollToTopInstant() {
+    document.body.classList.remove("nav-hidden");
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (typeof resetNavScrollAnchor === "function") {
+      resetNavScrollAnchor(0);
+    }
+  }
+
+  function pauseAllActiveMedia() {
+    document.querySelectorAll("video, audio").forEach((media) => {
+      try {
+        media.pause();
+      } catch (_) {}
+    });
+  }
+
   function switchToTab(tabId) {
-    STATE.activeTab = tabId;
     document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => {
       const active = b.getAttribute("data-tab") === tabId;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
     });
-    window.scrollTo({ top: 0, behavior: "auto" });
-    renderActiveTab();
+
+    if (tabId === STATE.activeTab && (window.scrollY || 0) <= 2) {
+      return;
+    }
+
+    pauseAllActiveMedia();
+
+    const stage = document.getElementById("tab-content");
+    if (!stage) {
+      STATE.activeTab = tabId;
+      if (tabId === "moments") STATE.momentCategory = "Todos";
+      scrollToTopInstant();
+      renderActiveTab();
+      scrollToTopInstant();
+      return;
+    }
+
+    if (tabSwitchTimer) {
+      clearTimeout(tabSwitchTimer);
+      tabSwitchTimer = null;
+    }
+
+    stage.classList.remove("tab-entering");
+    stage.classList.add("tab-leaving");
+
+    tabSwitchTimer = setTimeout(() => {
+      STATE.activeTab = tabId;
+      if (tabId === "moments") {
+        STATE.momentCategory = "Todos";
+      }
+
+      scrollToTopInstant();
+      renderActiveTab();
+      scrollToTopInstant();
+
+      stage.classList.remove("tab-leaving");
+      stage.classList.add("tab-entering");
+      void stage.offsetWidth;
+
+      requestAnimationFrame(() => {
+        scrollToTopInstant();
+        stage.classList.remove("tab-entering");
+      });
+
+      tabSwitchTimer = null;
+    }, 145);
   }
 
   function renderActiveTab() {
     if (STATE.activeTab === "awards") renderAwardsTab();
     else if (STATE.activeTab === "moments") renderMomentsTab();
+    else if (STATE.activeTab === "members") renderMembersTab();
     else renderOverallTab();
   }
 
   function setupNavigation() {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      localStorage.removeItem("bg_wrapped_theme");
+    } catch (_) {}
+
     document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchToTab(btn.getAttribute("data-tab")));
     });
 
     const backdrop = document.getElementById("member-modal-backdrop");
-    const modalBody = document.getElementById("member-modal-body");
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) {
-        modalBody.classList.remove("ppt-lightbox");
-        backdrop.classList.remove("open");
+        closeModal();
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        modalBody.classList.remove("ppt-lightbox");
-        backdrop.classList.remove("open");
+      if (e.key === "Escape" && backdrop.classList.contains("open")) {
+        closeModal();
       }
     });
 
     const progressBar = document.getElementById("scroll-progress-bar");
-    const onScrollOrResize = () => {
+    let lastNavScrollY = Math.max(0, window.scrollY || 0);
+    resetNavScrollAnchor = (val) => {
+      lastNavScrollY = val;
+    };
+
+    const updateProgressAndScrub = () => {
       if (progressBar) {
         const docH = document.documentElement.scrollHeight - window.innerHeight;
         const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
@@ -1653,48 +1993,32 @@
       requestScrubTick();
     };
 
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    const onScroll = () => {
+      const curY = Math.max(0, window.scrollY || 0);
+      const delta = curY - lastNavScrollY;
 
-    const themeBtn = document.getElementById("theme-toggle");
-    let savedTheme = null;
-    try {
-      savedTheme = localStorage.getItem("bg_wrapped_theme");
-    } catch (_) {}
-
-    if (savedTheme === "light") {
-      document.documentElement.removeAttribute("data-theme");
-      themeBtn.textContent = "Oscuro";
-    } else {
-      document.documentElement.setAttribute("data-theme", "dark");
-      themeBtn.textContent = "Claro";
-    }
-
-    themeBtn.addEventListener("click", () => {
-      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      if (isDark) {
-        document.documentElement.removeAttribute("data-theme");
-        try {
-          localStorage.setItem("bg_wrapped_theme", "light");
-        } catch (_) {}
-        themeBtn.textContent = "Oscuro";
-      } else {
-        document.documentElement.setAttribute("data-theme", "dark");
-        try {
-          localStorage.setItem("bg_wrapped_theme", "dark");
-        } catch (_) {}
-        themeBtn.textContent = "Claro";
+      if (curY <= 48) {
+        document.body.classList.remove("nav-hidden");
+        lastNavScrollY = curY;
+      } else if (delta > 7) {
+        document.body.classList.add("nav-hidden");
+        lastNavScrollY = curY;
+      } else if (delta < -7) {
+        document.body.classList.remove("nav-hidden");
+        lastNavScrollY = curY;
       }
-      if (STATE.activeTab === "overall") {
-        renderActiveTab();
-      }
-    });
+
+      updateProgressAndScrub();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateProgressAndScrub, { passive: true });
   }
 
   async function init() {
     setupNavigation();
     await loadAllData();
-    renderStoriesStrip();
+    renderBrandMark();
     renderActiveTab();
   }
 
