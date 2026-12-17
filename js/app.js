@@ -149,17 +149,125 @@
     lore_default: `<rect x="8" y="8" width="15" height="15" rx="4" fill="#8b5cf6"/><circle cx="25" cy="25" r="8.5" fill="#ff6b00" opacity="0.9"/><circle cx="26" cy="13" r="4" fill="#a3e635"/>`
   };
 
-  function renderGeoIcon(key) {
-    const shapes = GEO_SHAPES[key] || GEO_SHAPES.lore_default;
-    return `<div class="custom-geo-icon" aria-hidden="true"><svg viewBox="0 0 40 40" filter="url(#riso-grain)">${shapes}</svg></div>`;
+  const EMPTY_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+  const ANIMATED_STICKER_BASES = new Set([
+    "irina_1", "irina_2", "luis_1",
+    "sticker_04", "sticker_06", "sticker_07", "sticker_09", "sticker_11",
+    "sticker_14", "sticker_17", "sticker_18", "sticker_19", "sticker_20",
+    "sticker_21", "sticker_23", "sticker_24",
+    "stolen_2", "stolen_3"
+  ]);
+
+  let lazyImgObserver = null;
+  let stickerViewportObserver = null;
+
+  function setupLazyMediaObservers() {
+    if (!("IntersectionObserver" in window)) return;
+
+    if (!lazyImgObserver) {
+      lazyImgObserver = new IntersectionObserver(
+        (entries, obs) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const img = entry.target;
+            const src = img.getAttribute("data-lazy-src");
+            if (src) {
+              img.src = src;
+              img.removeAttribute("data-lazy-src");
+            }
+            obs.unobserve(img);
+          });
+        },
+        { rootMargin: "260px 0px" }
+      );
+    }
+
+    if (!stickerViewportObserver) {
+      stickerViewportObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) return;
+            // Liberar RAM en móviles cuando un sticker animado sale de pantalla
+            const wrap = entry.target;
+            if (wrap.classList.contains("is-playing")) {
+              const img = wrap.querySelector("img[data-static-src]");
+              if (img) {
+                img.src = img.getAttribute("data-static-src");
+              }
+              wrap.classList.remove("is-playing");
+            }
+          });
+        },
+        { rootMargin: "120px 0px" }
+      );
+    }
   }
 
-  function renderArtBento(imgSrc, altText, tiles) {
+  function observeLazyMedia(scope) {
+    const root = scope || document;
+    setupLazyMediaObservers();
+    const lazyImgs = root.querySelectorAll("img[data-lazy-src]");
+    if (!lazyImgObserver) {
+      lazyImgs.forEach((img) => {
+        img.src = img.getAttribute("data-lazy-src");
+        img.removeAttribute("data-lazy-src");
+      });
+      return;
+    }
+    lazyImgs.forEach((img) => lazyImgObserver.observe(img));
+    if (stickerViewportObserver) {
+      root.querySelectorAll(".sticker-anim-wrap").forEach((wrap) => stickerViewportObserver.observe(wrap));
+    }
+  }
+
+  function renderLazyImg(src, altText, eager, extraAttrs) {
+    const attrs = extraAttrs ? " " + extraAttrs : "";
+    if (eager) {
+      return `<img src="${esc(src)}" alt="${esc(altText)}" decoding="async"${attrs} />`;
+    }
+    return `<img src="${EMPTY_PIXEL}" data-lazy-src="${esc(src)}" alt="${esc(altText)}" decoding="async"${attrs} />`;
+  }
+
+  function renderStickerMediaHtml(assetPath, altText) {
+    const pathStr = String(assetPath || "");
+    const m = pathStr.match(/([^/\\]+)\.webp$/i);
+    const base = m ? m[1].toLowerCase() : "";
+    if (base && ANIMATED_STICKER_BASES.has(base)) {
+      const staticPath = pathStr.replace(/\.webp$/i, "_static.webp");
+      return `
+        <div class="sticker-anim-wrap" data-toggle-sticker="true" title="Toca para animar sticker">
+          <img src="${EMPTY_PIXEL}" data-lazy-src="${esc(staticPath)}" data-static-src="${esc(staticPath)}" data-anim-src="${esc(pathStr)}" alt="${esc(altText)}" decoding="async" />
+          <span class="sticker-gif-badge">GIF</span>
+        </div>`;
+    }
+    return renderLazyImg(pathStr, altText, false);
+  }
+
+  function getVideoPosterSrc(mp4Path) {
+    return String(mp4Path || "").replace(/\.mp4$/i, "_poster.jpg");
+  }
+
+  function renderVideoFacadeHtml(mp4Path, label, eager) {
+    const posterSrc = getVideoPosterSrc(mp4Path);
+    return `
+      <div class="video-poster-facade" data-play-video="${esc(mp4Path)}" data-video-poster="${esc(posterSrc)}">
+        ${renderLazyImg(posterSrc, label || "Vista previa de video", Boolean(eager))}
+        <span class="video-play-pill">▶ Reproducir video</span>
+      </div>`;
+  }
+
+  function renderGeoIcon(key) {
+    const shapes = GEO_SHAPES[key] || GEO_SHAPES.lore_default;
+    return `<div class="custom-geo-icon" aria-hidden="true"><svg viewBox="0 0 40 40">${shapes}</svg></div>`;
+  }
+
+  function renderArtBento(imgSrc, altText, tiles, eager) {
     const [c1, c2, c3] = tiles || ["#ff2e93", "#8b5cf6", "#a3e635"];
     return `
       <div class="art-bento-figure scrub-art-parallax">
         <div class="art-bento-main">
-          <img src="${esc(imgSrc)}" alt="${esc(altText)}" loading="lazy" />
+          ${renderLazyImg(imgSrc, altText, Boolean(eager))}
         </div>
         <div class="art-geo-tile art-tile-top" style="background:${c1}"></div>
         <div class="art-geo-tile art-tile-mid" style="background:${c2}"></div>
@@ -225,7 +333,11 @@
       it.target = clamp01(p);
       if (instant) {
         it.cur = it.target;
-        it.el.style.setProperty("--p", it.cur.toFixed(3));
+        const settled = it.cur >= 0.998;
+        it.el.classList.toggle("scrub-settled", settled);
+        if (!settled) {
+          it.el.style.setProperty("--p", it.cur.toFixed(3));
+        }
       }
     }
 
@@ -281,7 +393,17 @@
       } else {
         it.cur = it.target;
       }
-      it.el.style.setProperty("--p", it.cur.toFixed(3));
+      const settled = it.cur >= 0.998 && it.target >= 0.998;
+      if (settled) {
+        if (!it.el.classList.contains("scrub-settled")) {
+          it.el.classList.add("scrub-settled");
+        }
+      } else {
+        if (it.el.classList.contains("scrub-settled")) {
+          it.el.classList.remove("scrub-settled");
+        }
+        it.el.style.setProperty("--p", it.cur.toFixed(3));
+      }
     }
 
     for (let i = 0; i < SCRUB.arts.length; i++) {
@@ -378,6 +500,44 @@
     return out;
   }
 
+  const TAB_CSVS = {
+    core: ["member_ownership.csv", "participants_stats.csv"],
+    awards: [
+      "awards.csv",
+      "award_evidence.csv",
+      "debates_topics.csv",
+      "crazy_stories.csv",
+      "inside_jokes.csv",
+      "top_stickers.csv",
+      "peak_days.csv",
+      "group_names.csv"
+    ],
+    moments: ["moments.csv"],
+    overall: [
+      "periods_summary.csv",
+      "monthly_stats.csv",
+      "heatmap_24x7.csv",
+      "duos_domains_emojis.csv"
+    ],
+    members: []
+  };
+
+  const loadedCsvSet = new Set();
+  let localBundlePromise = null;
+
+  function ensureLocalBundleLoaded() {
+    if (window.BACKYARDIGANS_CSV_BUNDLE) return Promise.resolve();
+    if (localBundlePromise) return localBundlePromise;
+    localBundlePromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "js/csv_bundle.js";
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.head.appendChild(s);
+    });
+    return localBundlePromise;
+  }
+
   async function loadSingleCsv(filename) {
     const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
     if (isHttp) {
@@ -386,21 +546,29 @@
         if (res.ok) return parseCsv(await res.text());
       } catch (_) {}
     }
+    await ensureLocalBundleLoaded();
     if (window.BACKYARDIGANS_CSV_BUNDLE && window.BACKYARDIGANS_CSV_BUNDLE[filename]) {
       return parseCsv(window.BACKYARDIGANS_CSV_BUNDLE[filename]);
     }
     return [];
   }
 
-  async function loadAllData() {
+  async function ensureTabDataLoaded(tabId) {
+    const needed = [...TAB_CSVS.core, ...(TAB_CSVS[tabId] || TAB_CSVS.overall)].filter((fn) => !loadedCsvSet.has(fn));
+    if (needed.length === 0) return;
+
     await Promise.all(
-      CSV_FILES.map(async (fn) => {
+      needed.map(async (fn) => {
         STATE.db[fn.replace(".csv", "")] = await loadSingleCsv(fn);
+        loadedCsvSet.add(fn);
       })
     );
-    (STATE.db.member_ownership || []).forEach((m) => {
-      STATE.memberMeta[m.name] = m;
-    });
+
+    if (needed.includes("member_ownership.csv")) {
+      (STATE.db.member_ownership || []).forEach((m) => {
+        STATE.memberMeta[m.name] = m;
+      });
+    }
   }
 
   /* ---------- Utilidades ---------- */
@@ -452,6 +620,38 @@
   let modalCloseTimer = null;
 
   function openModal(isWideLightbox) {
+    // Delegación global para audio bajo demanda y animación bajo demanda de stickers
+    document.addEventListener("click", (e) => {
+      const audioBtn = e.target.closest("[data-play-audio]");
+      if (audioBtn) {
+        const src = audioBtn.getAttribute("data-play-audio");
+        const slot = audioBtn.closest(".lazy-audio-slot");
+        if (src && slot) {
+          pauseAllActiveMedia();
+          const isOpus = src.toLowerCase().endsWith(".opus");
+          const sourceTag = isOpus
+            ? `<source src="${esc(src)}" type="audio/ogg; codecs=opus" /><source src="${esc(src)}" />`
+            : `<source src="${esc(src)}" type="audio/mpeg" />`;
+          slot.innerHTML = `<audio controls autoplay playsinline>${sourceTag}</audio>`;
+          const auEl = slot.querySelector("audio");
+          if (auEl) {
+            const p = auEl.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        }
+        return;
+      }
+
+      const stickerWrap = e.target.closest("[data-toggle-sticker]");
+      if (stickerWrap) {
+        const img = stickerWrap.querySelector("img[data-anim-src]");
+        if (!img) return;
+        const playing = stickerWrap.classList.toggle("is-playing");
+        img.removeAttribute("data-lazy-src");
+        img.src = playing ? img.getAttribute("data-anim-src") : img.getAttribute("data-static-src");
+      }
+    });
+
     const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
     if (!backdrop || !body) return;
@@ -467,6 +667,38 @@
   }
 
   function closeModal() {
+    // Delegación global para audio bajo demanda y animación bajo demanda de stickers
+    document.addEventListener("click", (e) => {
+      const audioBtn = e.target.closest("[data-play-audio]");
+      if (audioBtn) {
+        const src = audioBtn.getAttribute("data-play-audio");
+        const slot = audioBtn.closest(".lazy-audio-slot");
+        if (src && slot) {
+          pauseAllActiveMedia();
+          const isOpus = src.toLowerCase().endsWith(".opus");
+          const sourceTag = isOpus
+            ? `<source src="${esc(src)}" type="audio/ogg; codecs=opus" /><source src="${esc(src)}" />`
+            : `<source src="${esc(src)}" type="audio/mpeg" />`;
+          slot.innerHTML = `<audio controls autoplay playsinline>${sourceTag}</audio>`;
+          const auEl = slot.querySelector("audio");
+          if (auEl) {
+            const p = auEl.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        }
+        return;
+      }
+
+      const stickerWrap = e.target.closest("[data-toggle-sticker]");
+      if (stickerWrap) {
+        const img = stickerWrap.querySelector("img[data-anim-src]");
+        if (!img) return;
+        const playing = stickerWrap.classList.toggle("is-playing");
+        img.removeAttribute("data-lazy-src");
+        img.src = playing ? img.getAttribute("data-anim-src") : img.getAttribute("data-static-src");
+      }
+    });
+
     const backdrop = document.getElementById("member-modal-backdrop");
     const body = document.getElementById("member-modal-body");
     if (!backdrop || !body) return;
@@ -593,7 +825,7 @@
         return `
           <div class="ppt-viewer" data-ppt-widget="true">
             <div class="ppt-screen-wrap" data-ppt-zoom="true" title="Ampliar diapositiva">
-              <img src="${esc(curSlide.src)}" alt="Diapositiva ${curSlide.num}" data-ppt-img />
+              ${renderLazyImg(curSlide.src, "Diapositiva " + curSlide.num, false, "data-ppt-img")}
               <span class="ppt-zoom-hint">Ampliar</span>
             </div>
             <div style="font-size:0.8rem;color:var(--text-secondary);font-weight:600;text-align:center;" data-ppt-caption>
@@ -623,7 +855,7 @@
               .map(
                 (st) => `
                 <div class="clean-sticker-slot">
-                  <img src="${esc(st.asset_path)}" alt="${esc(st.label)}" loading="lazy" />
+                  ${renderStickerMediaHtml(st.asset_path, st.label)}
                   <div class="clean-sticker-caption">${esc(st.label)} · ${esc(st.meta)}</div>
                 </div>`
               )
@@ -636,21 +868,21 @@
           <div class="clean-audio-list">
             ${auItems
               .slice(0, 2)
-              .map((au) => {
-                const isOpus = (au.asset_path || "").toLowerCase().endsWith(".opus");
-                const sourceTag = isOpus
-                  ? `<source src="${esc(au.asset_path)}" type="audio/ogg; codecs=opus" /><source src="${esc(au.asset_path)}" />`
-                  : `<source src="${esc(au.asset_path)}" type="audio/mpeg" />`;
-                return `
+              .map(
+                (au) => `
                   <div class="clean-audio-item">
                     <div class="clean-audio-top">
                       <span>${esc(stripEmojiText(au.label))}</span>
                       <span>${esc(au.meta)}</span>
                     </div>
-                    <audio controls preload="metadata">${sourceTag}</audio>
+                    <div class="lazy-audio-slot">
+                      <button class="lazy-audio-trigger" type="button" data-play-audio="${esc(au.asset_path)}">
+                        ▶ Reproducir audio
+                      </button>
+                    </div>
                     ${au.content ? `<div class="clean-audio-note">${esc(au.content)}</div>` : ""}
-                  </div>`;
-              })
+                  </div>`
+              )
               .join("")}
           </div>`;
       }
@@ -729,7 +961,7 @@
             <span>${fmtInt(s.count)} usos</span>
           </div>
           <div class="sticker-img-wrap">
-            <img src="${esc(s.asset_file)}" alt="Sticker #${esc(s.rank)}" loading="lazy" />
+            ${renderStickerMediaHtml(s.asset_file, "Sticker #" + s.rank)}
           </div>
           <div style="font-size:0.78rem;color:var(--text-secondary);">
             <strong style="color:var(--text);display:block;">${esc(s.top_sender)}</strong>
@@ -926,7 +1158,7 @@
             </div>
           </div>
 
-          ${renderArtBento("assets/art/art_hero.jpg", "Arte geométrico risográfico Backyardingans", ["#ff2e93", "#8b5cf6", "#a3e635"])}
+          ${renderArtBento("assets/art/art_hero.jpg", "Arte geométrico risográfico Backyardingans", ["#ff2e93", "#8b5cf6", "#a3e635"], true)}
         </section>
 
         <!-- CAPÍTULOS SCROLLYTELLING (1 sola tarjeta por fila en el flujo derecho) -->
@@ -996,6 +1228,7 @@
     if (goMomentsBtn) {
       goMomentsBtn.addEventListener("click", () => switchToTab("moments"));
     }
+    observeLazyMedia(root);
     collectScrubTargets();
   }
 
@@ -1091,7 +1324,17 @@
     openModal(true);
   }
 
-  function updateMomentCardMediaDom(momentId) {
+  function mountVideoInWrap(wrap, src, posterSrc) {
+    pauseAllActiveMedia();
+    wrap.innerHTML = `<video class="moment-video-el" src="${esc(src)}" poster="${esc(posterSrc)}" controls autoplay playsinline></video>`;
+    const vid = wrap.querySelector("video");
+    if (vid) {
+      const p = vid.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+  }
+
+  function updateMomentCardMediaDom(momentId, autoPlayVideo) {
     const card = document.querySelector(`[data-moment-card="${momentId}"]`);
     if (!card) return;
     const moments = STATE.db.moments || [];
@@ -1112,10 +1355,14 @@
       wrap.classList.toggle("is-portrait-slide", !curItem.isVideo && items.length > 1 && curIdx > 0);
       if (curItem.isVideo) {
         wrap.removeAttribute("data-moment-toggle");
-        wrap.innerHTML = `<video class="moment-video-el" src="${esc(curItem.src)}" controls playsinline preload="metadata"></video>`;
+        if (autoPlayVideo) {
+          mountVideoInWrap(wrap, curItem.src, getVideoPosterSrc(curItem.src));
+        } else {
+          wrap.innerHTML = renderVideoFacadeHtml(curItem.src, curItem.label || m.title, true);
+        }
       } else {
         wrap.setAttribute("data-moment-toggle", m.id);
-        wrap.innerHTML = `<img src="${esc(curItem.src)}" alt="${esc(curItem.label || m.title)}" />`;
+        wrap.innerHTML = `<img src="${esc(curItem.src)}" alt="${esc(curItem.label || m.title)}" decoding="async" />`;
       }
     }
 
@@ -1149,13 +1396,14 @@
       )
       .join("");
 
-    function buildMomentCardHtml(m) {
+    function buildMomentCardHtml(m, cardOrderIdx) {
       const isExp = Boolean(STATE.expandedMoments[m.id]);
       const cleanCat = normCat(m.category);
       const items = parseMomentGallery(m);
       const curIdx = Math.max(0, Math.min(items.length - 1, Number(STATE.momentMediaIdx[m.id]) || 0));
       const curItem = items[curIdx];
       const hasMulti = items.length > 1;
+      const isAboveFold = cardOrderIdx < 2;
       const expandLabel = hasMulti
         ? m.media_type === "video"
           ? `Leer historia y ver los ${items.length} videos`
@@ -1167,10 +1415,10 @@
           ${
             curItem.isVideo
               ? `<div class="moment-photo-wrap is-video">
-                  <video class="moment-video-el" src="${esc(curItem.src)}" controls playsinline preload="metadata"></video>
+                  ${renderVideoFacadeHtml(curItem.src, curItem.label || m.title, isAboveFold)}
                 </div>`
               : `<div class="moment-photo-wrap ${hasMulti && curIdx > 0 ? "is-portrait-slide" : ""}" data-moment-toggle="${esc(m.id)}">
-                  <img src="${esc(curItem.src)}" alt="${esc(curItem.label || m.title)}" loading="lazy" />
+                  ${renderLazyImg(curItem.src, curItem.label || m.title, isAboveFold)}
                 </div>`
           }
 
@@ -1258,7 +1506,7 @@
           <p class="section-sub">Videos y cadenas fotográficas donde todo el chat entró en el mismo papel al mismo tiempo.</p>
         </div>
         <section class="spacious-two-grid">
-          ${iconicos.map(buildMomentCardHtml).join("")}
+          ${iconicos.map((m, i) => buildMomentCardHtml(m, i)).join("")}
         </section>
 
         <div class="section-header scrub-item">
@@ -1267,13 +1515,13 @@
           <p class="section-sub">Los instantes cotidianos y grandes noticias que compartimos durante el año.</p>
         </div>
         <section class="spacious-two-grid">
-          ${postales.map(buildMomentCardHtml).join("")}
+          ${postales.map((m, i) => buildMomentCardHtml(m, i + iconicos.length)).join("")}
         </section>
       `;
     } else {
       sectionsHtml = `
         <section class="spacious-two-grid">
-          ${filtered.map(buildMomentCardHtml).join("")}
+          ${filtered.map((m, i) => buildMomentCardHtml(m, i)).join("")}
         </section>
       `;
     }
@@ -1304,6 +1552,20 @@
     });
 
     viewRoot.addEventListener("click", (e) => {
+      const vidFacade = e.target.closest("[data-play-video]");
+      if (vidFacade) {
+        e.stopPropagation();
+        const wrap = vidFacade.closest(".moment-photo-wrap");
+        if (wrap) {
+          mountVideoInWrap(
+            wrap,
+            vidFacade.getAttribute("data-play-video"),
+            vidFacade.getAttribute("data-video-poster")
+          );
+        }
+        return;
+      }
+
       const navBtn = e.target.closest("[data-mom-nav]");
       if (navBtn) {
         e.stopPropagation();
@@ -1314,7 +1576,7 @@
         const items = parseMomentGallery(m);
         const cur = Number(STATE.momentMediaIdx[id]) || 0;
         STATE.momentMediaIdx[id] = (cur + dir + items.length) % items.length;
-        updateMomentCardMediaDom(id);
+        updateMomentCardMediaDom(id, false);
         return;
       }
 
@@ -1324,7 +1586,7 @@
         const id = selBtn.getAttribute("data-mom-select");
         const idx = Number(selBtn.getAttribute("data-mom-idx")) || 0;
         STATE.momentMediaIdx[id] = idx;
-        updateMomentCardMediaDom(id);
+        updateMomentCardMediaDom(id, true);
         return;
       }
 
@@ -1354,6 +1616,7 @@
       }
     });
 
+    observeLazyMedia(viewRoot);
     collectScrubTargets();
   }
 
@@ -1364,6 +1627,7 @@
     const cap = container.querySelector("[data-ppt-caption]");
     const cnt = container.querySelector("[data-ppt-counter]");
     if (img) {
+      img.removeAttribute("data-lazy-src");
       img.src = curSlide.src;
       img.alt = "Diapositiva " + curSlide.num;
     }
@@ -1907,14 +2171,17 @@
     }
 
     pauseAllActiveMedia();
+    const dataPromise = ensureTabDataLoaded(tabId);
 
     const stage = document.getElementById("tab-content");
     if (!stage) {
-      STATE.activeTab = tabId;
-      if (tabId === "moments") STATE.momentCategory = "Todos";
-      scrollToTopInstant();
-      renderActiveTab();
-      scrollToTopInstant();
+      dataPromise.then(() => {
+        STATE.activeTab = tabId;
+        if (tabId === "moments") STATE.momentCategory = "Todos";
+        scrollToTopInstant();
+        renderActiveTab();
+        scrollToTopInstant();
+      });
       return;
     }
 
@@ -1926,7 +2193,8 @@
     stage.classList.remove("tab-entering");
     stage.classList.add("tab-leaving");
 
-    tabSwitchTimer = setTimeout(() => {
+    tabSwitchTimer = setTimeout(async () => {
+      await dataPromise;
       STATE.activeTab = tabId;
       if (tabId === "moments") {
         STATE.momentCategory = "Todos";
@@ -1964,6 +2232,38 @@
 
     document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchToTab(btn.getAttribute("data-tab")));
+    });
+
+    // Delegación global para audio bajo demanda y animación bajo demanda de stickers
+    document.addEventListener("click", (e) => {
+      const audioBtn = e.target.closest("[data-play-audio]");
+      if (audioBtn) {
+        const src = audioBtn.getAttribute("data-play-audio");
+        const slot = audioBtn.closest(".lazy-audio-slot");
+        if (src && slot) {
+          pauseAllActiveMedia();
+          const isOpus = src.toLowerCase().endsWith(".opus");
+          const sourceTag = isOpus
+            ? `<source src="${esc(src)}" type="audio/ogg; codecs=opus" /><source src="${esc(src)}" />`
+            : `<source src="${esc(src)}" type="audio/mpeg" />`;
+          slot.innerHTML = `<audio controls autoplay playsinline>${sourceTag}</audio>`;
+          const auEl = slot.querySelector("audio");
+          if (auEl) {
+            const p = auEl.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        }
+        return;
+      }
+
+      const stickerWrap = e.target.closest("[data-toggle-sticker]");
+      if (stickerWrap) {
+        const img = stickerWrap.querySelector("img[data-anim-src]");
+        if (!img) return;
+        const playing = stickerWrap.classList.toggle("is-playing");
+        img.removeAttribute("data-lazy-src");
+        img.src = playing ? img.getAttribute("data-anim-src") : img.getAttribute("data-static-src");
+      }
     });
 
     const backdrop = document.getElementById("member-modal-backdrop");
@@ -2017,8 +2317,8 @@
 
   async function init() {
     setupNavigation();
-    await loadAllData();
     renderBrandMark();
+    await ensureTabDataLoaded(STATE.activeTab);
     renderActiveTab();
   }
 

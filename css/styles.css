@@ -42,16 +42,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Grano sutil de papel / película */
+/* Grano sutil pre-renderizado (sin costo de shaders SVG en móvil) */
 .noise-overlay {
   position: fixed;
   inset: 0;
   z-index: 90;
   pointer-events: none;
-  opacity: var(--noise-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  background-image: url("../assets/art/noise.png");
   background-repeat: repeat;
-  background-size: 180px 180px;
+  background-size: 64px 64px;
 }
 
 /* Barra de progreso monocromática y minimalista */
@@ -220,7 +220,6 @@ body.nav-hidden .topbar {
   transition:
     opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .tab-stage.tab-leaving {
@@ -296,30 +295,40 @@ body.nav-hidden .topbar {
    ========================================================================== */
 .scrub-item {
   --p: 1;
-  opacity: calc(0.04 + var(--p) * 0.96);
-  filter: blur(calc((1 - var(--p)) * 4.5px));
+  opacity: calc(0.06 + var(--p) * 0.94);
   transform:
-    perspective(1100px)
-    translate3d(0, calc((1 - var(--p)) * 74px), 0)
-    scale(calc(0.935 + var(--p) * 0.065))
-    rotateX(calc((1 - var(--p)) * 5.5deg));
+    translate3d(0, calc((1 - var(--p)) * 56px), 0)
+    scale(calc(0.95 + var(--p) * 0.05));
   transform-origin: 50% 100%;
-  will-change: transform, opacity, filter;
+}
+
+.scrub-item.scrub-settled {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+@media (min-width: 760px) {
+  .scrub-item:not(.scrub-settled) {
+    filter: blur(calc((1 - var(--p)) * 3.5px));
+    transform:
+      perspective(1100px)
+      translate3d(0, calc((1 - var(--p)) * 70px), 0)
+      scale(calc(0.938 + var(--p) * 0.062))
+      rotateX(calc((1 - var(--p)) * 5deg));
+  }
 }
 
 .scrub-hero {
   --hp: 0;
   opacity: calc(1 - var(--hp) * 0.6);
-  filter: blur(calc(var(--hp) * 3px));
   transform:
     translate3d(0, calc(var(--hp) * -42px), 0)
     scale(calc(1 - var(--hp) * 0.05));
-  will-change: transform, opacity, filter;
 }
 
 .scrub-art-parallax {
   --ap: 0.5;
-  will-change: transform;
 }
 
 .scrub-art-parallax .art-bento-main {
@@ -327,27 +336,23 @@ body.nav-hidden .topbar {
     translate3d(0, calc((0.5 - var(--ap)) * 34px), 0)
     rotate(calc((var(--ap) - 0.5) * 4.5deg))
     scale(calc(0.95 + var(--ap) * 0.06));
-  will-change: transform;
 }
 
 .scrub-art-parallax .art-tile-top {
   transform:
     translate3d(0, calc((0.5 - var(--ap)) * -52px), 0)
     scale(calc(0.88 + var(--ap) * 0.22));
-  will-change: transform;
 }
 
 .scrub-art-parallax .art-tile-mid {
   transform:
     translate3d(calc((var(--ap) - 0.5) * 22px), calc((0.5 - var(--ap)) * 28px), 0)
     rotate(calc((var(--ap) - 0.5) * -20deg));
-  will-change: transform;
 }
 
 .scrub-art-parallax .art-tile-bot {
   transform:
     translate3d(calc((0.5 - var(--ap)) * 32px), calc((var(--ap) - 0.5) * -36px), 0);
-  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -519,8 +524,9 @@ body.nav-hidden .topbar {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.28;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+  opacity: 0.45;
+  background-image: url("../assets/art/noise.png");
+  background-size: 64px 64px;
 }
 
 .art-tile-top {
@@ -701,6 +707,106 @@ body.nav-hidden .topbar {
   width: 68px;
   height: 68px;
   object-fit: contain;
+}
+
+.sticker-anim-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.sticker-gif-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  background: rgba(11, 12, 16, 0.86);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 0.1rem 0.38rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.sticker-anim-wrap.is-playing .sticker-gif-badge {
+  opacity: 0.35;
+}
+
+.lazy-audio-trigger {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  padding: 0.46rem 0.95rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.lazy-audio-trigger:hover {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.video-poster-facade {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: #07080c;
+}
+
+.video-poster-facade img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  transform: none !important;
+  opacity: 0.92;
+  transition: opacity 0.2s ease;
+}
+
+.video-poster-facade:hover img {
+  opacity: 1;
+}
+
+.video-play-pill {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.15rem;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 12, 16, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.video-poster-facade:hover .video-play-pill {
+  background: var(--text);
+  color: var(--bg);
+  transform: scale(1.04);
 }
 
 .clean-sticker-caption {
