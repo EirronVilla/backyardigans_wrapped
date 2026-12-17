@@ -904,7 +904,7 @@
             <span>${fmtInt(s.count)} usos</span>
           </div>
           <div class="sticker-img-wrap">
-            ${renderStickerMediaHtml(s.asset_file, "Sticker #" + s.rank)}
+            ${renderLazyImg(s.asset_file, "Sticker #" + s.rank, false)}
           </div>
           <div style="font-size:0.78rem;color:var(--text-secondary);">
             <strong style="color:var(--text);display:block;">${esc(s.top_sender)}</strong>
