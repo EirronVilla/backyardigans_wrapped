@@ -18,7 +18,6 @@
   --radius-lg: 22px;
   --radius-md: 14px;
   --radius-pill: 999px;
-  --noise-opacity: 0.05;
 }
 
 *,
@@ -40,18 +39,6 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Grano sutil pre-renderizado (sin costo de shaders SVG en móvil) */
-.noise-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-  opacity: 0.35;
-  background-image: url("../assets/art/noise.png");
-  background-repeat: repeat;
-  background-size: 64px 64px;
 }
 
 /* Barra de progreso monocromática y minimalista */
@@ -486,25 +473,26 @@ body.nav-hidden .topbar {
   color: var(--text-muted);
 }
 
-/* Collage / Grilla Geométrica Vibrante para las Ilustraciones Risográficas */
+/* Collage / Grilla Geométrica Vibrante para las Ilustraciones Risográficas (Mobile-First) */
 .art-bento-figure {
   position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  grid-template-rows: repeat(6, 48px);
-  gap: 10px;
+  grid-template-rows: repeat(6, 1fr);
+  gap: 7px;
   width: 100%;
-  max-width: 430px;
+  max-width: 280px;
+  aspect-ratio: 1 / 1;
   margin: 0 auto;
 }
 
 .art-bento-main {
   grid-column: 1 / 6;
   grid-row: 1 / 7;
-  border-radius: 36px;
+  border-radius: 24px;
   overflow: hidden;
   background: #0b0d14;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 
 .art-bento-main img {
@@ -517,14 +505,14 @@ body.nav-hidden .topbar {
 .art-geo-tile {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 14px;
 }
 
 .art-geo-tile::after {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.45;
+  opacity: 0.16;
   background-image: url("../assets/art/noise.png");
   background-size: 64px 64px;
 }
@@ -686,26 +674,27 @@ body.nav-hidden .topbar {
   color: var(--text-muted);
 }
 
-/* Trío de stickers despejado */
+/* Trío de stickers despejado (Mobile-First) */
 .clean-stickers-trio {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.5rem;
 }
 
 .clean-sticker-slot {
   background: var(--bg-subtle);
-  border-radius: 16px;
-  padding: 0.85rem 0.5rem;
+  border-radius: 14px;
+  padding: 0.65rem 0.35rem;
   display: grid;
   justify-items: center;
-  gap: 0.45rem;
+  gap: 0.38rem;
   text-align: center;
+  min-width: 0;
 }
 
 .clean-sticker-slot img {
-  width: 68px;
-  height: 68px;
+  width: clamp(50px, 15vw, 68px);
+  height: clamp(50px, 15vw, 68px);
   object-fit: contain;
 }
 
@@ -773,7 +762,8 @@ body.nav-hidden .topbar {
 .video-poster-facade img {
   width: 100%;
   height: 100%;
-  object-fit: contain !important;
+  object-fit: cover;
+  object-position: center 20%;
   transform: none !important;
   opacity: 0.92;
   transition: opacity 0.2s ease;
@@ -788,15 +778,15 @@ body.nav-hidden .topbar {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.62rem 1.15rem;
+  gap: 0.45rem;
+  padding: 0.56rem 1.05rem;
   border-radius: var(--radius-pill);
   background: rgba(11, 12, 16, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -810,9 +800,11 @@ body.nav-hidden .topbar {
 }
 
 .clean-sticker-caption {
-  font-size: 0.73rem;
+  font-size: 0.68rem;
+  line-height: 1.3;
   font-weight: 600;
   color: var(--text-secondary);
+  word-break: break-word;
 }
 
 /* Reproductor de audio limpio */
@@ -858,27 +850,27 @@ body.nav-hidden .topbar {
   color: var(--text-muted);
 }
 
-/* Galería de Stickers más respirable (menos por fila: 2 en móvil, 3 en tablet, 4 en desktop) */
+/* Galería de Stickers más respirable (Mobile-First: 2 en móvil, 3 en tablet, 4 en desktop) */
 .stickers-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.1rem;
+  gap: 0.75rem;
 }
 
 .sticker-card {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1.15rem 0.9rem;
+  padding: 0.9rem 0.65rem;
   display: grid;
   justify-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   text-align: center;
 }
 
 .sticker-img-wrap {
-  width: 96px;
-  height: 96px;
+  width: clamp(68px, 21vw, 96px);
+  height: clamp(68px, 21vw, 96px);
   display: grid;
   place-items: center;
 }
@@ -1008,10 +1000,16 @@ body.nav-hidden .topbar {
 .moment-photo-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 11;
+  aspect-ratio: 4 / 3;
   background: #0d0f14;
   overflow: hidden;
   cursor: pointer;
+}
+
+.moment-photo-wrap.is-video,
+.moment-photo-wrap.is-portrait-slide {
+  aspect-ratio: 4 / 5;
+  max-height: 410px;
 }
 
 .moment-photo-wrap.is-video {
@@ -1108,9 +1106,9 @@ body.nav-hidden .topbar {
 }
 
 .moment-body {
-  padding: 1.5rem 1.6rem;
+  padding: 1.2rem 1.25rem;
   display: grid;
-  gap: 0.85rem;
+  gap: 0.8rem;
 }
 
 .moment-meta-line {
@@ -1216,7 +1214,7 @@ body.nav-hidden .topbar {
 .ppt-screen-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -1509,12 +1507,12 @@ body.nav-hidden .topbar {
 .member-modal {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   width: 100%;
   max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 1.75rem;
+  padding: 1.25rem;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   display: grid;
   gap: 1.1rem;
@@ -1565,13 +1563,61 @@ body.nav-hidden .topbar {
     padding: 1.75rem 2rem 4rem;
   }
 
+  .art-bento-figure {
+    max-width: 350px;
+    gap: 10px;
+  }
+
+  .art-bento-main {
+    border-radius: 34px;
+  }
+
+  .art-geo-tile {
+    border-radius: 18px;
+  }
+
   .clean-award-card {
     padding: 2.25rem;
+  }
+
+  .clean-stickers-trio {
+    gap: 0.85rem;
+  }
+
+  .clean-sticker-slot {
+    border-radius: 16px;
+    padding: 0.85rem 0.5rem;
+  }
+
+  .clean-sticker-slot img {
+    width: 68px;
+    height: 68px;
+  }
+
+  .clean-sticker-caption {
+    font-size: 0.73rem;
   }
 
   .spacious-two-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.75rem;
+  }
+
+  .moment-photo-wrap,
+  .moment-photo-wrap.is-video,
+  .moment-photo-wrap.is-portrait-slide {
+    aspect-ratio: 16 / 11;
+    max-height: none;
+  }
+
+  .video-poster-facade img {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .moment-body {
+    padding: 1.5rem 1.6rem;
+    gap: 0.85rem;
   }
 
   .kpi-grid {
@@ -1580,6 +1626,21 @@ body.nav-hidden .topbar {
 
   .stickers-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+
+  .sticker-card {
+    padding: 1.15rem 0.9rem;
+  }
+
+  .sticker-img-wrap {
+    width: 96px;
+    height: 96px;
+  }
+
+  .member-modal {
+    border-radius: var(--radius-xl);
+    padding: 1.75rem;
   }
 
   .members-name-grid {
@@ -1615,6 +1676,10 @@ body.nav-hidden .chapter-rail {
     grid-template-columns: 1.15fr 0.85fr;
     gap: 3.5rem;
     padding: 2.5rem 0 3.5rem;
+  }
+
+  .art-bento-figure {
+    max-width: 420px;
   }
 
   /* Diseño Scrollytelling Editorial: Izquierda fija con arte risográfico · Derecha 1 sola tarjeta espaciosa por fila */
