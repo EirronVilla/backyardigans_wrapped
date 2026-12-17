@@ -1490,10 +1490,25 @@
         </section>
 
         ${sectionsHtml}
+
+        <section class="hero-card scrub-item" style="text-align:center;justify-items:center;padding:2.75rem 1.5rem;">
+          <span class="eyebrow-minimal">Siguiente Sección</span>
+          <h3 class="hero-title">Los números detrás de toda esta historia</h3>
+          <p class="hero-desc">
+            146,680 mensajes, récords del grupo, rankings por métrica, mapa de calor 24×7 y el rol de cada integrante.
+          </p>
+          <button class="tab-btn active" type="button" id="cta-go-overall" style="padding:0.65rem 1.4rem;margin-top:0.35rem;">
+            Explorar resumen General →
+          </button>
+        </section>
       </div>
     `;
 
     const viewRoot = document.getElementById("moments-view-root");
+    const goOverallBtn = document.getElementById("cta-go-overall");
+    if (goOverallBtn) {
+      goOverallBtn.addEventListener("click", () => switchToTab("overall"));
+    }
 
     viewRoot.querySelectorAll("[data-mom-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1920,6 +1935,7 @@
     const summary = (STATE.db.periods_summary || []).find((p) => p.period === activePeriodKey);
     const participants = (STATE.db.participants_stats || []).filter((p) => p.period === activePeriodKey);
     const months = STATE.db.monthly_stats || [];
+    const ownershipRoster = STATE.db.member_ownership || [];
     if (!summary) return;
 
     const isFull = activePeriodKey === "overall";
@@ -1943,6 +1959,23 @@
           )
           .join("")}
       </div>`;
+
+    const rosterCardsHtml = ownershipRoster
+      .map(
+        (m) => `
+        <article class="card scrub-item" data-open-member="${esc(m.name)}" style="cursor:pointer;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">
+            <strong style="font-size:1.1rem;">#${esc(m.rank)} · ${esc(m.name)}</strong>
+            <span style="font-size:0.78rem;color:var(--text-muted);">${esc(m.share_pct)}% del grupo</span>
+          </div>
+          <div style="padding:0.75rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+            <div style="font-weight:700;font-size:0.92rem;">${esc(m.crown_title)}</div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.15rem;">${esc(m.crown_stat)}</div>
+          </div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">${esc(m.second_badge)}: ${esc(m.second_stat)}</div>
+        </article>`
+      )
+      .join("");
 
     const heroTitle = isFull
       ? `${fmtInt(summary.total_messages)} mensajes y ${fmtDec(Number(summary.media_mb) / 1024, 2)} GB de historia`
@@ -1997,10 +2030,32 @@
           ? `
         ${buildMonthlyChartHtml(months, "Evolución mensual y líder de cada mes", "Dayna lideró de enero a marzo; Ivan encabezó el chat de abril a diciembre.")}
         ${buildHeatmapCard("overall")}
-        ${buildDuosDomainsEmojisHtml("overall")}`
+        ${buildDuosDomainsEmojisHtml("overall")}
+
+        <div class="section-header scrub-item">
+          <h2 class="section-title">Participación y rol de cada integrante</h2>
+          <p class="section-sub">Toca cualquier tarjeta para consultar todas sus métricas individuales.</p>
+        </div>
+        <section class="spacious-two-grid">${rosterCardsHtml}</section>`
           : ""
       }
+
+      <section class="hero-card scrub-item" style="text-align:center;justify-items:center;padding:2.75rem 1.5rem;">
+        <span class="eyebrow-minimal">Siguiente Sección</span>
+        <h3 class="hero-title">Consulta el expediente de cada integrante</h3>
+        <p class="hero-desc">
+          Explora las fichas personales con mensajes, palabras, stickers, notas de voz, memoria multimedia y rachas de cada miembro.
+        </p>
+        <button class="tab-btn active" type="button" id="cta-go-members" style="padding:0.65rem 1.4rem;margin-top:0.35rem;">
+          Ir a Estadísticas Individuales →
+        </button>
+      </section>
     `;
+
+    const goMembersBtn = document.getElementById("cta-go-members");
+    if (goMembersBtn) {
+      goMembersBtn.addEventListener("click", () => switchToTab("members"));
+    }
 
     root.querySelectorAll("[data-overall-period]").forEach((btn) => {
       btn.addEventListener("click", () => {
