@@ -1,0 +1,337 @@
+period,dow,dow_name,hour,messages,top_sender,top_sender_msgs
+overall,0,Lunes,0,35,Aaron,14
+overall,0,Lunes,1,130,Majo,26
+overall,0,Lunes,2,27,Stephanie Mora,8
+overall,0,Lunes,3,4,Ivan,4
+overall,0,Lunes,4,1,Fer Salas,1
+overall,0,Lunes,5,15,Fer Salas,5
+overall,0,Lunes,6,22,Dayna,7
+overall,0,Lunes,7,528,Dayna,120
+overall,0,Lunes,8,1220,Dayna,199
+overall,0,Lunes,9,2809,Ivan,619
+overall,0,Lunes,10,2295,Ivan,472
+overall,0,Lunes,11,3551,Ivan,743
+overall,0,Lunes,12,1905,Ivan,452
+overall,0,Lunes,13,2648,Ivan,559
+overall,0,Lunes,14,1724,Ivan,327
+overall,0,Lunes,15,1441,Ivan,272
+overall,0,Lunes,16,1431,Dayna,315
+overall,0,Lunes,17,851,Ivan,146
+overall,0,Lunes,18,1140,Dayna,188
+overall,0,Lunes,19,632,Dayna,93
+overall,0,Lunes,20,490,Fer Salas,80
+overall,0,Lunes,21,633,Ivan,124
+overall,0,Lunes,22,417,Marco Porras,68
+overall,0,Lunes,23,121,Dayna,32
+overall,1,Martes,0,19,Marco Porras,8
+overall,1,Martes,1,1,Irina,1
+overall,1,Martes,2,0,,0
+overall,1,Martes,3,0,,0
+overall,1,Martes,4,4,Fer Salas,4
+overall,1,Martes,5,22,Irina,8
+overall,1,Martes,6,68,Dayna,23
+overall,1,Martes,7,278,Irina,65
+overall,1,Martes,8,1722,Ivan,264
+overall,1,Martes,9,2189,Ivan,412
+overall,1,Martes,10,3030,Ivan,544
+overall,1,Martes,11,3902,Ivan,658
+overall,1,Martes,12,2370,Ivan,354
+overall,1,Martes,13,1336,Ivan,240
+overall,1,Martes,14,1307,Dayna,267
+overall,1,Martes,15,1434,Dayna,262
+overall,1,Martes,16,1092,Fer Salas,218
+overall,1,Martes,17,658,Irina,131
+overall,1,Martes,18,619,Marco Porras,75
+overall,1,Martes,19,823,Fer Salas,102
+overall,1,Martes,20,974,Dayna,217
+overall,1,Martes,21,563,Dayna,123
+overall,1,Martes,22,379,Irina,94
+overall,1,Martes,23,189,Marco Porras,64
+overall,2,Miércoles,0,124,Aaron,35
+overall,2,Miércoles,1,7,Steph Montero,4
+overall,2,Miércoles,2,10,Ivan,5
+overall,2,Miércoles,3,4,Cris,3
+overall,2,Miércoles,4,3,Irina,3
+overall,2,Miércoles,5,25,Irina,9
+overall,2,Miércoles,6,73,Irina,18
+overall,2,Miércoles,7,640,Irina,137
+overall,2,Miércoles,8,973,Ivan,240
+overall,2,Miércoles,9,2924,Dayna,545
+overall,2,Miércoles,10,5262,Ivan,1103
+overall,2,Miércoles,11,4011,Ivan,729
+overall,2,Miércoles,12,2172,Ivan,401
+overall,2,Miércoles,13,3467,Ivan,847
+overall,2,Miércoles,14,3907,Ivan,933
+overall,2,Miércoles,15,3289,Ivan,800
+overall,2,Miércoles,16,2366,Ivan,534
+overall,2,Miércoles,17,1361,Ivan,198
+overall,2,Miércoles,18,1328,Dayna,210
+overall,2,Miércoles,19,1099,Ivan,238
+overall,2,Miércoles,20,452,Ivan,90
+overall,2,Miércoles,21,370,Ivan,91
+overall,2,Miércoles,22,94,Fer Salas,22
+overall,2,Miércoles,23,49,Marco Porras,16
+overall,3,Jueves,0,32,Majo,9
+overall,3,Jueves,1,25,Marco Porras,11
+overall,3,Jueves,2,6,Irina,4
+overall,3,Jueves,3,7,Irina,3
+overall,3,Jueves,4,7,Dayna,4
+overall,3,Jueves,5,38,Irina,19
+overall,3,Jueves,6,139,Dayna,64
+overall,3,Jueves,7,555,Dayna,127
+overall,3,Jueves,8,1864,Ivan,335
+overall,3,Jueves,9,3492,Ivan,693
+overall,3,Jueves,10,2529,Dayna,343
+overall,3,Jueves,11,2804,Dayna,449
+overall,3,Jueves,12,1503,Ivan,273
+overall,3,Jueves,13,1192,Dayna,198
+overall,3,Jueves,14,1401,Ivan,214
+overall,3,Jueves,15,629,Dayna,119
+overall,3,Jueves,16,1156,Dayna,240
+overall,3,Jueves,17,1100,Irina,154
+overall,3,Jueves,18,588,Marco Porras,68
+overall,3,Jueves,19,679,Ivan,97
+overall,3,Jueves,20,491,Ivan,71
+overall,3,Jueves,21,433,Fer Salas,67
+overall,3,Jueves,22,275,Dayna,53
+overall,3,Jueves,23,95,Dayna,29
+overall,4,Viernes,0,28,Marco Porras,8
+overall,4,Viernes,1,7,Jose,2
+overall,4,Viernes,2,1,Ivan,1
+overall,4,Viernes,3,2,Irina,1
+overall,4,Viernes,4,3,Ivan,2
+overall,4,Viernes,5,3,Majo,2
+overall,4,Viernes,6,29,Irina,14
+overall,4,Viernes,7,91,Irina,26
+overall,4,Viernes,8,777,Dayna,135
+overall,4,Viernes,9,2399,Ivan,409
+overall,4,Viernes,10,4200,Dayna,681
+overall,4,Viernes,11,2514,Ivan,451
+overall,4,Viernes,12,2940,Ivan,502
+overall,4,Viernes,13,1651,Ivan,292
+overall,4,Viernes,14,1368,Dayna,226
+overall,4,Viernes,15,948,Irina,164
+overall,4,Viernes,16,941,Irina,145
+overall,4,Viernes,17,692,Aaron,117
+overall,4,Viernes,18,867,Irina,154
+overall,4,Viernes,19,896,Dayna,172
+overall,4,Viernes,20,996,Dayna,161
+overall,4,Viernes,21,573,Dayna,114
+overall,4,Viernes,22,211,Dayna,40
+overall,4,Viernes,23,127,Dayna,26
+overall,5,Sábado,0,119,Dayna,44
+overall,5,Sábado,1,53,Fer Salas,15
+overall,5,Sábado,2,135,Ivan,43
+overall,5,Sábado,3,10,Dayna,4
+overall,5,Sábado,4,7,Ivan,6
+overall,5,Sábado,5,26,Irina,13
+overall,5,Sábado,6,11,Aaron,5
+overall,5,Sábado,7,77,Majo,18
+overall,5,Sábado,8,383,Dayna,52
+overall,5,Sábado,9,1065,Dayna,259
+overall,5,Sábado,10,1146,Irina,160
+overall,5,Sábado,11,858,Dayna,96
+overall,5,Sábado,12,629,Ivan,97
+overall,5,Sábado,13,800,Irina,122
+overall,5,Sábado,14,612,Dayna,109
+overall,5,Sábado,15,564,Marco Porras,68
+overall,5,Sábado,16,523,Dayna,93
+overall,5,Sábado,17,563,Aaron,78
+overall,5,Sábado,18,950,Ivan,130
+overall,5,Sábado,19,778,Ivan,143
+overall,5,Sábado,20,578,Dayna,103
+overall,5,Sábado,21,736,Dayna,111
+overall,5,Sábado,22,254,Aaron,32
+overall,5,Sábado,23,196,Aaron,40
+overall,6,Domingo,0,200,Fer Salas,62
+overall,6,Domingo,1,101,Marco Porras,23
+overall,6,Domingo,2,37,Fer Salas,13
+overall,6,Domingo,3,28,Luis Vindas,6
+overall,6,Domingo,4,0,,0
+overall,6,Domingo,5,15,Fer Salas,13
+overall,6,Domingo,6,45,Mariana ❤️,27
+overall,6,Domingo,7,4,Mariana ❤️,3
+overall,6,Domingo,8,124,Fer Salas,25
+overall,6,Domingo,9,869,Fer Salas,145
+overall,6,Domingo,10,1247,Irina,201
+overall,6,Domingo,11,1266,Fer Salas,200
+overall,6,Domingo,12,1184,Ivan,184
+overall,6,Domingo,13,723,Dayna,143
+overall,6,Domingo,14,535,Ivan,133
+overall,6,Domingo,15,502,Ivan,87
+overall,6,Domingo,16,459,Dayna,72
+overall,6,Domingo,17,610,Stephanie Mora,89
+overall,6,Domingo,18,472,Ivan,113
+overall,6,Domingo,19,797,Dayna,142
+overall,6,Domingo,20,875,Fer Salas,158
+overall,6,Domingo,21,646,Dayna,136
+overall,6,Domingo,22,374,Dayna,79
+overall,6,Domingo,23,131,Ivan,26
+2026,0,Lunes,0,35,Aaron,14
+2026,0,Lunes,1,130,Majo,26
+2026,0,Lunes,2,27,Stephanie Mora,8
+2026,0,Lunes,3,4,Ivan,4
+2026,0,Lunes,4,1,Fer Salas,1
+2026,0,Lunes,5,15,Fer Salas,5
+2026,0,Lunes,6,22,Dayna,7
+2026,0,Lunes,7,528,Dayna,120
+2026,0,Lunes,8,1220,Dayna,199
+2026,0,Lunes,9,2809,Ivan,619
+2026,0,Lunes,10,2295,Ivan,472
+2026,0,Lunes,11,3551,Ivan,743
+2026,0,Lunes,12,1905,Ivan,452
+2026,0,Lunes,13,2648,Ivan,559
+2026,0,Lunes,14,1724,Ivan,327
+2026,0,Lunes,15,1441,Ivan,272
+2026,0,Lunes,16,1431,Dayna,315
+2026,0,Lunes,17,851,Ivan,146
+2026,0,Lunes,18,1140,Dayna,188
+2026,0,Lunes,19,632,Dayna,93
+2026,0,Lunes,20,490,Fer Salas,80
+2026,0,Lunes,21,633,Ivan,124
+2026,0,Lunes,22,417,Marco Porras,68
+2026,0,Lunes,23,121,Dayna,32
+2026,1,Martes,0,19,Marco Porras,8
+2026,1,Martes,1,1,Irina,1
+2026,1,Martes,2,0,,0
+2026,1,Martes,3,0,,0
+2026,1,Martes,4,4,Fer Salas,4
+2026,1,Martes,5,22,Irina,8
+2026,1,Martes,6,68,Dayna,23
+2026,1,Martes,7,278,Irina,65
+2026,1,Martes,8,1722,Ivan,264
+2026,1,Martes,9,2189,Ivan,412
+2026,1,Martes,10,3030,Ivan,544
+2026,1,Martes,11,3902,Ivan,658
+2026,1,Martes,12,2370,Ivan,354
+2026,1,Martes,13,1336,Ivan,240
+2026,1,Martes,14,1307,Dayna,267
+2026,1,Martes,15,1434,Dayna,262
+2026,1,Martes,16,1092,Fer Salas,218
+2026,1,Martes,17,658,Irina,131
+2026,1,Martes,18,619,Marco Porras,75
+2026,1,Martes,19,823,Fer Salas,102
+2026,1,Martes,20,974,Dayna,217
+2026,1,Martes,21,563,Dayna,123
+2026,1,Martes,22,379,Irina,94
+2026,1,Martes,23,189,Marco Porras,64
+2026,2,Miércoles,0,124,Aaron,35
+2026,2,Miércoles,1,7,Steph Montero,4
+2026,2,Miércoles,2,10,Ivan,5
+2026,2,Miércoles,3,4,Cris,3
+2026,2,Miércoles,4,3,Irina,3
+2026,2,Miércoles,5,25,Irina,9
+2026,2,Miércoles,6,73,Irina,18
+2026,2,Miércoles,7,640,Irina,137
+2026,2,Miércoles,8,973,Ivan,240
+2026,2,Miércoles,9,2924,Dayna,545
+2026,2,Miércoles,10,5262,Ivan,1103
+2026,2,Miércoles,11,4011,Ivan,729
+2026,2,Miércoles,12,2172,Ivan,401
+2026,2,Miércoles,13,3467,Ivan,847
+2026,2,Miércoles,14,3907,Ivan,933
+2026,2,Miércoles,15,3289,Ivan,800
+2026,2,Miércoles,16,2366,Ivan,534
+2026,2,Miércoles,17,1361,Ivan,198
+2026,2,Miércoles,18,1328,Dayna,210
+2026,2,Miércoles,19,1099,Ivan,238
+2026,2,Miércoles,20,452,Ivan,90
+2026,2,Miércoles,21,370,Ivan,91
+2026,2,Miércoles,22,94,Fer Salas,22
+2026,2,Miércoles,23,49,Marco Porras,16
+2026,3,Jueves,0,32,Majo,9
+2026,3,Jueves,1,25,Marco Porras,11
+2026,3,Jueves,2,6,Irina,4
+2026,3,Jueves,3,7,Irina,3
+2026,3,Jueves,4,7,Dayna,4
+2026,3,Jueves,5,38,Irina,19
+2026,3,Jueves,6,139,Dayna,64
+2026,3,Jueves,7,555,Dayna,127
+2026,3,Jueves,8,1864,Ivan,335
+2026,3,Jueves,9,3492,Ivan,693
+2026,3,Jueves,10,2529,Dayna,343
+2026,3,Jueves,11,2804,Dayna,449
+2026,3,Jueves,12,1503,Ivan,273
+2026,3,Jueves,13,1192,Dayna,198
+2026,3,Jueves,14,1401,Ivan,214
+2026,3,Jueves,15,629,Dayna,119
+2026,3,Jueves,16,1156,Dayna,240
+2026,3,Jueves,17,1100,Irina,154
+2026,3,Jueves,18,588,Marco Porras,68
+2026,3,Jueves,19,679,Ivan,97
+2026,3,Jueves,20,491,Ivan,71
+2026,3,Jueves,21,433,Fer Salas,67
+2026,3,Jueves,22,275,Dayna,53
+2026,3,Jueves,23,95,Dayna,29
+2026,4,Viernes,0,28,Marco Porras,8
+2026,4,Viernes,1,7,Jose,2
+2026,4,Viernes,2,1,Ivan,1
+2026,4,Viernes,3,2,Irina,1
+2026,4,Viernes,4,3,Ivan,2
+2026,4,Viernes,5,3,Majo,2
+2026,4,Viernes,6,29,Irina,14
+2026,4,Viernes,7,91,Irina,26
+2026,4,Viernes,8,777,Dayna,135
+2026,4,Viernes,9,2399,Ivan,409
+2026,4,Viernes,10,4200,Dayna,681
+2026,4,Viernes,11,2514,Ivan,451
+2026,4,Viernes,12,2940,Ivan,502
+2026,4,Viernes,13,1651,Ivan,292
+2026,4,Viernes,14,1368,Dayna,226
+2026,4,Viernes,15,948,Irina,164
+2026,4,Viernes,16,941,Irina,145
+2026,4,Viernes,17,692,Aaron,117
+2026,4,Viernes,18,867,Irina,154
+2026,4,Viernes,19,896,Dayna,172
+2026,4,Viernes,20,996,Dayna,161
+2026,4,Viernes,21,573,Dayna,114
+2026,4,Viernes,22,211,Dayna,40
+2026,4,Viernes,23,127,Dayna,26
+2026,5,Sábado,0,119,Dayna,44
+2026,5,Sábado,1,53,Fer Salas,15
+2026,5,Sábado,2,135,Ivan,43
+2026,5,Sábado,3,10,Dayna,4
+2026,5,Sábado,4,7,Ivan,6
+2026,5,Sábado,5,26,Irina,13
+2026,5,Sábado,6,11,Aaron,5
+2026,5,Sábado,7,77,Majo,18
+2026,5,Sábado,8,383,Dayna,52
+2026,5,Sábado,9,1065,Dayna,259
+2026,5,Sábado,10,1146,Irina,160
+2026,5,Sábado,11,858,Dayna,96
+2026,5,Sábado,12,629,Ivan,97
+2026,5,Sábado,13,800,Irina,122
+2026,5,Sábado,14,612,Dayna,109
+2026,5,Sábado,15,564,Marco Porras,68
+2026,5,Sábado,16,523,Dayna,93
+2026,5,Sábado,17,563,Aaron,78
+2026,5,Sábado,18,950,Ivan,130
+2026,5,Sábado,19,778,Ivan,143
+2026,5,Sábado,20,578,Dayna,103
+2026,5,Sábado,21,736,Dayna,111
+2026,5,Sábado,22,254,Aaron,32
+2026,5,Sábado,23,196,Aaron,40
+2026,6,Domingo,0,200,Fer Salas,62
+2026,6,Domingo,1,101,Marco Porras,23
+2026,6,Domingo,2,37,Fer Salas,13
+2026,6,Domingo,3,28,Luis Vindas,6
+2026,6,Domingo,4,0,,0
+2026,6,Domingo,5,15,Fer Salas,13
+2026,6,Domingo,6,45,Mariana ❤️,27
+2026,6,Domingo,7,4,Mariana ❤️,3
+2026,6,Domingo,8,124,Fer Salas,25
+2026,6,Domingo,9,869,Fer Salas,145
+2026,6,Domingo,10,1247,Irina,201
+2026,6,Domingo,11,1266,Fer Salas,200
+2026,6,Domingo,12,1184,Ivan,184
+2026,6,Domingo,13,723,Dayna,143
+2026,6,Domingo,14,535,Ivan,133
+2026,6,Domingo,15,502,Ivan,87
+2026,6,Domingo,16,459,Dayna,72
+2026,6,Domingo,17,610,Stephanie Mora,89
+2026,6,Domingo,18,472,Ivan,113
+2026,6,Domingo,19,797,Dayna,142
+2026,6,Domingo,20,875,Fer Salas,158
+2026,6,Domingo,21,646,Dayna,136
+2026,6,Domingo,22,374,Dayna,79
+2026,6,Domingo,23,131,Ivan,26
